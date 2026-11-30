@@ -327,13 +327,13 @@ FUNC_TXT_REF_BASE_DIFF = "RIFERIMENTO VZI_BASE, % SIMILARITY = {pct}, X<90%"
 FUNC_TXT_MISS_BASE     = "MISS VZI_BASE"
 
 # ── Link documentale della configurazione ────────────────────────────────
-# Cella "Funzioni AI" di una configurazione senza documento analizzabile,
-# scritta in NERO GRASSETTO; la configurazione resta FUORI dal confronto
-# con le altre (nessuna similarita', nessun requisito):
-#   nessun link nella funzione per la configurazione → FUNC_TXT_LINK_MISSING
-#   link presente ma #N/A, URL non costruibile o
-#   documento non trovato/scaricabile                 → FUNC_TXT_DOC_NOT_FOUND
-# False = comportamento precedente (configurazione saltata, cella intatta).
+# Opzione 1: senza link (o con link non valido) o senza Rif. Pagina la cella
+# "Funzioni AI" resta VUOTA e i requisiti del documento non vengono popolati.
+# Con link e Rif. Pagina ma documento non trovato/scaricabile la cella
+# riceve FUNC_TXT_DOC_NOT_FOUND in NERO GRASSETTO (fuori dal confronto).
+# FUNC_TXT_LINK_MISSING e' il testo scritto dall'OPZIONE 0 TOTAL per gli FRS
+# aggiornati senza file o senza link.
+# False = documento non trovato: configurazione saltata, cella intatta.
 FUNC_MARK_LINK_ISSUES  = True
 FUNC_TXT_LINK_MISSING  = "LINK DOCUMENTALE NON INSERITO"
 FUNC_TXT_DOC_NOT_FOUND = "RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO"
@@ -554,16 +554,6 @@ RESUME_FROM_CHECKPOINT = True
 
 # Punti di ripresa (uno per opzione del menu)
 PROGRESS_STATE_FILE = HISTORY_DIR / "progress_state.json"
-
-# ═══════════════════════════════════════════════════════════════════════════
-# RIF. PAGINA DINAMICO
-# ═══════════════════════════════════════════════════════════════════════════
-# True  → prima dell'analisi "Funzioni AI" il Rif. Pagina viene ricavato
-#         dall'indice di ogni PDF e riscritto nella relativa cella:
-#         verde se coincide con il valore inserito a mano o se la cella era
-#         vuota, rosso nel formato "32 utente - 34 dinamico" se divergono.
-# False → le celle "Rif. Pagina" restano quelle compilate manualmente.
-RIF_PAGINA_DYNAMIC = True
 
 # ═══════════════════════════════════════════════════════════════════════════
 # COLORI CONFIGURAZIONI

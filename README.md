@@ -46,7 +46,7 @@ La pagina apre i PDF con percorsi **relativi** (`DOC_FLOTTE/<configurazione>/CON
 
 Per il **developer**:
 
-1. aggiorna i dati: OPZIONE 0 TOTAL, `AVVIA_WEB.bat` o `AVVIA_DEVELOPER.bat` → voce **13**;
+1. aggiorna i dati (OPZIONE 0 TOTAL aggiorna solo il file Excel), poi crea la pagina con `AVVIA_WEB.bat` o `AVVIA_DEVELOPER.bat` → voce **0W** (oppure voce **13** per la cartella User);
 2. copia `dist/<data>/DBFlotte1000.html` e il file Excel nella cartella SharePoint che contiene `DOC_FLOTTE`, **sostituendo** quelli precedenti.
 
 ### 1.2 Primo avvio
@@ -411,13 +411,13 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 **terminale developer**:
 
 ```
-  ── OPZIONE 0 (aggiornamento incrementale dal foglio CONFIG + pagina DBFlotte1000.html)
-    0) OPZIONE 0 TOTAL: aggiorna DB Flotte e pagina web dopo una modifica di Codice/Rev nel foglio CONFIG
+  ── AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)
+    0) OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG
    0C) OPZIONE 0 CREA DB CONFIG: crea solo la memoria Codice/Rev del foglio CONFIG
    0W) Crea solo la pagina web DBFlotte1000.html dal file Excel attuale (come AVVIA_WEB.bat)
-
-  ── ANALISI DEL DB FLOTTE (aggiornano il file Excel)
     1) Analisi completa FRS: sintesi AI delle funzioni + estrazione e confronto requisiti
+
+  ── ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)
     2) Ricostruisci l'indice delle funzioni dai PDF FRS
     3) Ricalcola il riferimento di pagina di ogni funzione nei PDF
     4) Confronto mirato dei requisiti per uno o più DOC ID
@@ -441,8 +441,11 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 
 - `h N` descrive la voce N; `python asktrainmind_dev.py --run N` la esegue direttamente; `q` esce
   (la voce `0` è ora l'OPZIONE 0 TOTAL). Le voci si possono scrivere in minuscolo (`0c` = `0C`).
-- **Voci 0 e 0C** (`python opzione0.py` / `python opzione0.py --crea-db-config`): aggiornamento incrementale
-  dopo una modifica di Codice o Rev nel foglio CONFIG, descritto in
+- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 0, 0C, 0W e 1.
+- **Voce 0** (`python opzione0.py`): aggiornamento incrementale del solo file Excel dopo una modifica di Codice
+  o Rev nel foglio CONFIG (nessuna pagina web); la nuova memoria del foglio CONFIG viene salvata solo se tutti
+  gli step terminano con esito positivo. **Voce 0C** (`python opzione0.py --crea-db-config`): crea solo la
+  memoria, quando vuoi. Entrambe sono descritte in
   [OPZIONE 0 — aggiornamento incrementale](#opzione-0--aggiornamento-incrementale-dal-foglio-config).
 - **Voce 0W** (`python opzione0.py --web`, uguale ad `AVVIA_WEB.bat`): crea **solo** la pagina
   `dist/<AAAA-MM-GG>/DBFlotte1000.html` (con la copia del file Excel) dal file Excel attuale del progetto e la
@@ -505,7 +508,7 @@ la spiegazione nell'anteprima web serve [Ollama](https://ollama.com) con il mode
 | `requisiti_sorter.py` | Ordina i blocchi del foglio Requisiti come i FUNC ID del foglio Funzioni |
 | `old_archive.py` | Copia la versione precedente del file Excel in `_OLD/<data>_Opzione_<N>/` con `RICHIESTA.txt` |
 | `run_options.py` | Parametri dell'opzione 1, file RESULTS (DB non modificato), elenco celle aggiornate, commenti "Not updated" |
-| `opzione0.py` | Voci 0, 0C e 0W: OPZIONE 0 TOTAL (STEP 0-5), OPZIONE 0 CREA DB CONFIG, sola pagina web (`--web`, usato da `AVVIA_WEB.bat`) |
+| `opzione0.py` | Voci 0, 0C e 0W: OPZIONE 0 TOTAL (STEP 0-5, solo file Excel), OPZIONE 0 CREA DB CONFIG, sola pagina web (`--web`, usato da `AVVIA_WEB.bat`) |
 | `config_db.py` | Memoria «FOGLIO CONFIG CODICE-REV FRS PER CONFIGURAZIONE» (`db_config/`), confronto fra versioni, ricerca dei file nelle cartelle `<configurazione>/CONFIG/<tipo>` |
 | `rif_pagina.py` | Calcolo del "Rif. Pagina" dall'indice dei PDF (opzione 3 e inizio opzione 1) |
 | `app_logging.py` | Log unico `asktrainmind.log` condiviso da tutto il codice (anche storico e script di debug), troncato automaticamente |
@@ -602,14 +605,14 @@ commento in A1. Nell'opzione 1 le celle fuori ambito ricevono il commento
 
 Quando aggiorni nel foglio **CONFIG** il **Codice** (colonne con «File/Codice» o «Codice» in riga 3) o la
 **Rev** (colonne con «Rev» in riga 3) di un documento per una configurazione (riga 1: `VZI_Base`, `VZI-6_R1`…),
-l'**OPZIONE 0 TOTAL** aggiorna solo le funzioni e i requisiti toccati da quel documento e pubblica la pagina
-web. Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
+l'**OPZIONE 0 TOTAL** aggiorna solo le funzioni e i requisiti toccati da quel documento. Aggiorna **solo il file
+Excel** del DB Flotte: la pagina web non viene creata (usa la voce **0W** quando vuoi pubblicarla). Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
 come confermare.
 
 | Voce | Comando | Cosa fa |
 |---|---|---|
 | **0** OPZIONE 0 TOTAL | `python opzione0.py` | esegue gli STEP 0-5 descritti sotto |
-| **0C** OPZIONE 0 CREA DB CONFIG | `python opzione0.py --crea-db-config` | esegue solo lo STEP 0: legge il foglio CONFIG e salva la memoria, senza modificare il DB |
+| **0C** OPZIONE 0 CREA DB CONFIG | `python opzione0.py --crea-db-config` | crea semplicemente la memoria: legge il foglio CONFIG e la salva, senza modificare il DB (da usare quando vuoi) |
 | **0W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | crea solo `dist/<data>/DBFlotte1000.html` dal file Excel attuale, senza STEP 0-4 |
 
 **Storico «DB_FLOTTE HISTORY OPZ. 0».** All'avvio delle voci **0** e **0C** il file Excel del DB Flotte viene
@@ -625,8 +628,10 @@ configurazione, Codice e Rev. È salvata in `db_config/config_db.json`, con una 
 risulta **cambiato** se, per una configurazione, il Codice o la Rev sono diversi da quelli in memoria.
 Conta anche un documento aggiunto o tolto.
 
-**STEP 0 · Memoria.** Il programma legge la tabella attuale dal foglio CONFIG e la confronta con la memoria,
-poi elenca i documenti cambiati.
+**STEP 0 · Memoria.** Come prima operazione il programma legge la tabella attuale dal foglio CONFIG (come la
+voce 0C) e la tiene da parte come **nuova memoria**, senza ancora salvarla; poi la confronta con la memoria
+salvata ed elenca i documenti cambiati. La nuova memoria viene salvata solo allo STEP 5, cioè solo se **tutti**
+gli step terminano con esito positivo.
 - Alla **prima esecuzione**, se non c'è ancora una memoria, la crea come riferimento, non modifica il DB e
   passa allo STEP 5.
 - Se nessun documento è cambiato, salta gli STEP 1-3 ed esegue lo STEP 4 solo per il controllo delle celle
@@ -693,25 +698,18 @@ foglio CONFIG), perché potresti averne cancellato il contenuto per sbaglio:
 
 La console elenca in giallo le celle ricompilate e quelle segnalate; il riepilogo finale riporta il totale.
 
-**STEP 5 · Pubblicazione.** Il file Excel è già aggiornato. Il programma crea la cartella
-`dist/<AAAA-MM-GG>/` con:
+**STEP 4 · esito.** Lo STEP 4 è positivo solo se l'analisi AI parte (Ollama raggiungibile), non viene
+interrotta e ogni cella *Funzioni AI* del CASO 3 risulta compilata (non vuota, senza `[Errore AI: …]`,
+`[Testo non estratto…]` o `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO`). Le celle ricompilate di documenti non
+aggiornati che restano vuote vengono solo segnalate.
 
-| File | Contenuto |
-|---|---|
-| `DBFlotte1000.html` | la pagina web offline, con le stesse funzioni della pagina utente: Esplora, PDF affiancati, requisiti, approfondimenti e altri documenti CONFIG |
-| copia del file Excel del DB Flotte | il DB aggiornato |
-| `LEGGIMI.txt` | istruzioni per aprire la pagina |
+**STEP 5 · Chiusura.** Il file Excel è già aggiornato e la pagina web **non** viene creata (voce **0W**). La
+nuova memoria del foglio CONFIG letta allo STEP 0 viene salvata e diventa il riferimento; il riepilogo elenca
+i casi, i requisiti puliti e le X rosse ancora da sanare.
 
-Pagina e file Excel sono **autonomi**: la pagina contiene già tutti i dati, la guida e la conoscenza dell'AI.
-Non servono il codice, Python, diritti di amministratore, un server o una cartella `docs`: copia i due file
-nella cartella SharePoint che contiene `DOC_FLOTTE` (es. `DB_ETR1000`), sostituendo quelli precedenti. La
-pagina mostra i PDF con percorsi relativi `DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<file>`. Nel repository è
-già presente la pagina creata dal file Excel attuale del progetto (`dist/<data>/`).
-
-Infine la memoria del foglio CONFIG viene aggiornata.
-
-> Se interrompi l'opzione, rispondendo **q** o con Ctrl+C, la memoria **non** viene aggiornata: alla prossima
-> esecuzione gli stessi documenti risultano ancora cambiati e il lavoro riprende da capo. La versione
+> Se interrompi l'opzione, rispondendo **q** o con Ctrl+C, o se uno step termina con errori, la memoria **non**
+> viene aggiornata: devi ripartire da capo con la voce 0, gli stessi documenti risultano ancora cambiati e
+> vengono rielaborati. La versione
 > precedente del file Excel viene archiviata in `_OLD/` come per le altre opzioni.
 
 ### Opzione 1 — cosa succede nel file Excel
@@ -741,8 +739,7 @@ punto di vista del file Excel (`EXCEL_PATH` in `config.py`).
    Requisiti ricevono il commento **`Not updated`** (con data e motivo).
    I commenti dell'utente non vengono sovrascritti; il commento viene tolto
    quando la cella viene rielaborata e da un'esecuzione completa. Con il
-   filtro FRS anche il "Rif. Pagina" dinamico è calcolato solo per gli FRS
-   scelti, e i requisiti degli altri FRS della stessa funzione non vengono
+   filtro FRS i requisiti degli altri FRS della stessa funzione non vengono
    eliminati.
 1. **Controlli iniziali** — verifica che Ollama sia attivo e che il file
    Excel esista; altrimenti si ferma senza toccare nulla.
@@ -753,12 +750,11 @@ punto di vista del file Excel (`EXCEL_PATH` in `config.py`).
    - **Cartelle** cella D5 → radice dei percorsi dei documenti;
    - **CONFIG** e **MAN_CPR** → per ogni DOC ID e configurazione, il codice
      del documento da aprire.
-4. **Aggiornamento "Rif. Pagina"** (se `RIF_PAGINA_DYNAMIC = True`) — per
-   ogni funzione del foglio **Funzioni** la pagina viene ricavata
-   dall'indice del PDF e scritta nella riga "Rif. Pagina":
-   - verde se coincide con quella scritta a mano o se la cella era vuota;
-   - rossa nel formato `32 utente - 34 dinamico` se diverge;
-   - non toccata se non è calcolabile.
+4. **"Rif. Pagina" non calcolato** — l'opzione 1 usa la riga "Rif. Pagina"
+   del foglio **Funzioni** così com'è (per ricalcolarla usa la voce 3).
+   Se per una configurazione manca il link al documento FRS oppure manca
+   il Rif. Pagina, la cella "Funzioni AI" resta **vuota** e i requisiti di
+   quel documento **non** vengono popolati nel foglio Requisiti.
 5. **Scansione del foglio Funzioni** — riga per riga si riconoscono:
    - riga funzione (col A = FUNC ID, col B = descrizione);
    - riga documento (col C = cartella `CONFIG`/`MAN_CPR`/…, col D = DOC ID,
@@ -1180,8 +1176,9 @@ anziché riprendere, rispondere `n` alla domanda del menu oppure cancellare
 | `VZI_Base` | riassunto della funzione | nero |
 | altre configurazioni | `RIFERIMENTO VZI_BASE, % SIMILARITY = X, X>90%` (oppure `X<90%`) + eventuale elenco `DIFFERENZE RILEVANTI:` | verde grassetto ≥ 90 · verde ≥ 80 · arancione ≥ 50 · rosso ≥ 25 · rosso grassetto < 25 |
 | base assente | `MISS VZI_BASE` + riassunto | nero |
-| nessun link al documento | `LINK DOCUMENTALE NON INSERITO` (esclusa dal confronto) | nero grassetto |
-| link presente ma documento non trovato | `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO` (esclusa dal confronto) | nero grassetto |
+| nessun link al documento o nessun Rif. Pagina (opzione 1) | cella lasciata vuota, nessun requisito (esclusa dal confronto) | — |
+| nessun link, FRS aggiornato dall'OPZIONE 0 | `LINK DOCUMENTALE NON INSERITO` (esclusa dal confronto) | nero grassetto |
+| link e Rif. Pagina presenti ma documento non trovato | `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO` (esclusa dal confronto) | nero grassetto |
 
 La percentuale è una **similarità funzionale**: misura se le due funzioni hanno lo stesso significato,
 senza contare l'impaginazione. Le grandi differenze funzionali o d'impianto (valori e soglie diversi,
@@ -1363,11 +1360,12 @@ oppure
 ```
 RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO
 ```
-Il primo testo compare quando nel foglio *Funzioni* manca il link al documento della configurazione. Il secondo
-compare quando il link c'è ma è `#N/A`, l'URL non si può costruire o il PDF non si trova. La configurazione
-viene **esclusa dal confronto** con le altre (nessuna similarità e nessun requisito confrontato). Con
-`FUNC_MARK_LINK_ISSUES = False` si torna al comportamento precedente: configurazione saltata, cella intatta,
-oppure `[Testo non estratto: pag.13 di FA020022045]` in grigio.
+Il primo testo lo scrive l'OPZIONE 0 TOTAL per gli FRS aggiornati senza file o senza link. L'opzione 1
+invece, se manca il link (o è `#N/A`, o l'URL non si può costruire) oppure manca il Rif. Pagina, lascia la
+cella **vuota** e non popola i requisiti di quel documento. Il secondo testo compare quando link e Rif.
+Pagina ci sono ma il PDF non si trova. La configurazione viene **esclusa dal confronto** con le altre
+(nessuna similarità e nessun requisito confrontato). Con `FUNC_MARK_LINK_ISSUES = False` il PDF non trovato
+lascia la cella intatta oppure scrive `[Testo non estratto: pag.13 di FA020022045]` in grigio.
 
 #### Caso 6 — PDF scansionato (immagine senza testo) ⬜ (grigio)
 ```
@@ -1460,7 +1458,6 @@ più lento: ogni salvataggio riscrive l'intero file).
 
 | Opzione | Valore | Significato |
 |---|---|---|
-| `RIF_PAGINA_DYNAMIC` | `True` | Opzione 1: ricalcola il Rif. Pagina dall'indice dei PDF prima dell'analisi (`False` = usa i valori manuali). L'opzione 3 lo esegue sempre |
 
 #### Cella "Funzioni AI" (confronto funzioni)
 
@@ -1471,7 +1468,7 @@ più lento: ogni salvataggio riscrive l'intero file).
 | `FUNC_SIM_PENALTY_VALUE` / `_REQ` / `_COMPONENT` / `_MAX` | `3` / `1` / `0.5` / `30` | Penalità per valore diverso, requisito in una sola config, sigla d'impianto diversa; tetto totale |
 | `FUNC_SIM_MAJOR_MIN_REQS` / `FUNC_SIM_MAJOR_MIN_COMPONENTS` | `2` / `3` | Da quanti requisiti / sigle diversi la differenza è «rilevante» (elencata in cella, mai verde grassetto) |
 | `FUNC_APPEND_DIFF_DETAIL` / `FUNC_TXT_MAJOR_DIFF` | `True` / `"DIFFERENZE RILEVANTI:"` | Elenco delle differenze rilevanti sotto la sigla |
-| `FUNC_MARK_LINK_ISSUES` / `FUNC_TXT_LINK_MISSING` / `FUNC_TXT_DOC_NOT_FOUND` | `True` / `"LINK DOCUMENTALE NON INSERITO"` / `"RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO"` | Messaggio in nero grassetto per le configurazioni senza documento (escluse dal confronto) |
+| `FUNC_MARK_LINK_ISSUES` / `FUNC_TXT_LINK_MISSING` / `FUNC_TXT_DOC_NOT_FOUND` | `True` / `"LINK DOCUMENTALE NON INSERITO"` / `"RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO"` | Messaggio in nero grassetto per il documento non trovato (opzione 1) e testo dell'OPZIONE 0 per gli FRS senza link; nell'opzione 1 le celle senza link o senza Rif. Pagina restano vuote |
 | `FUNC_SIMILARITY_DECIMALS` | `1` | Decimali della percentuale in cella |
 | `FUNC_TXT_REF_BASE_OK` / `FUNC_TXT_REF_BASE_DIFF` / `FUNC_TXT_MISS_BASE` | `"RIFERIMENTO VZI_BASE, % SIMILARITY = {pct}, …"`, `"MISS VZI_BASE"` | Testi della cella (`{pct}` = percentuale) |
 | `FUNC_SUMMARY_SENTENCES` / `FUNC_SUMMARY_INPUT_CHARS` / `FUNC_SUMMARY_MAX_CHARS` | `5` / `6000` / `1200` | Frasi del riassunto, testo inviato al modello, lunghezza massima in cella |
@@ -2260,9 +2257,9 @@ d'impianto**, invece, abbassano la percentuale e vengono **marcate** in cella. I
      • Requisiti diversi: 2 solo in VZI_Base, 9 solo in VZ_FR
      ```
    - Base assente → `MISS VZI_BASE` + riassunto di ogni configurazione.
-   - **Documento della configurazione mancante** → in **nero grassetto** `LINK DOCUMENTALE NON INSERITO`
-     (nessun link nel foglio *Funzioni*) oppure `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO` (link presente
-     ma `#N/A`, URL non costruibile o PDF non trovato). La configurazione è **esclusa dal confronto**:
+   - **Link o Rif. Pagina mancante** (anche link `#N/A` o URL non costruibile) → cella lasciata **vuota**,
+     requisiti del documento non popolati. **PDF non trovato** con link e Rif. Pagina → in **nero grassetto**
+     `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO`. La configurazione è **esclusa dal confronto**:
      nessuna similarità, nessun requisito confrontato (`FUNC_MARK_LINK_ISSUES`).
 
 L'interfaccia web usa gli stessi colori: ✔ verde (≥ 80), ≈ arancione (50-80), ≠ rosso (< 50), ⚠ documento non

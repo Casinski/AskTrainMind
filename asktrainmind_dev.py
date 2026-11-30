@@ -3,12 +3,14 @@ asktrainmind_dev.py
 -------------------
 TERMINALE DEVELOPER di AskTrainMind (doppio click su AVVIA_DEVELOPER.bat).
 
-Da qui il developer:
-  * OPZIONE 0 TOTAL (voce 0): aggiornamento incrementale dopo una modifica
-    di Codice/Rev nel foglio CONFIG, con pagina dist/<data>/DBFlotte1000.html;
+Da qui il developer, nella sezione «AGGIORNAMENTO DB FLOTTE»:
+  * OPZIONE 0 TOTAL (voce 0): aggiornamento incrementale del file Excel dopo
+    una modifica di Codice/Rev nel foglio CONFIG (nessuna pagina web);
     OPZIONE 0 CREA DB CONFIG (voce 0C): solo la memoria del foglio CONFIG;
     voce 0W: solo la pagina DBFlotte1000.html dal file Excel (AVVIA_WEB.bat);
-  * lancia le analisi che aggiornano il file Excel DB Flotte (opzioni 1-5);
+    voce 1: analisi completa FRS (Funzioni AI e Requisiti);
+e inoltre:
+  * lancia le altre analisi che aggiornano il file Excel DB Flotte (opzioni 2-5);
   * ADDESTRA l'AI sui documenti tecnici, risponde alle sue domande,
     insegna/corregge i concetti (vedi README.md, Parte 4);
   * prova la sezione «Chiedi» con la conoscenza aggiornata;
@@ -126,13 +128,14 @@ def _analysis_items():
 
 def menu_items() -> list[tuple[str, str, str, callable]]:
     items = [
-        ("0", "OPZIONE 0 TOTAL: aggiorna DB Flotte e pagina web dopo una modifica di Codice/Rev nel foglio CONFIG",
-         "Aggiornamento incrementale guidato, in 5 step:\n"
+        ("0", "OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG",
+         "Aggiornamento incrementale guidato, in 5 step. Aggiorna SOLO il file Excel del DB Flotte: la pagina "
+         "web non viene creata (usa la voce 0W).\n"
          "All'avvio il file Excel viene copiato in «DB_FLOTTE HISTORY OPZ. 0/<data_ora>/» (la copia resta "
          "solo se l'opzione termina con successo).\n"
-         "STEP 0  crea la memoria «FOGLIO CONFIG CODICE-REV FRS PER CONFIGURAZIONE» (Codice e Rev di ogni "
-         "DOC ID per configurazione) e la confronta con quella precedente: un documento è cambiato se ha "
-         "Codice o Rev diversi.\n"
+         "STEP 0  legge il foglio CONFIG e crea la nuova memoria «FOGLIO CONFIG CODICE-REV FRS PER "
+         "CONFIGURAZIONE» (come la voce 0C), tenendola da parte, e la confronta con la memoria salvata: un "
+         "documento è cambiato se ha Codice o Rev diversi.\n"
          "STEP 1  FRS cambiati: se il file è nella cartella <configurazione>/CONFIG/FRS, nel foglio Funzioni "
          "svuota Rif. Pagina e Funzioni AI (sfondo bianco); se manca, svuota Link e Rif. Pagina e scrive "
          "«LINK DOCUMENTALE NON INSERITO». Nel foglio Requisiti svuota le celle della configurazione "
@@ -145,14 +148,17 @@ def menu_items() -> list[tuple[str, str, str, callable]]:
          "STEP 4  ricalcola Funzioni AI e Requisiti (come la voce 1) solo per le funzioni e le configurazioni "
          "dei documenti aggiornati; compila anche le celle «Funzioni AI» VUOTE di altri documenti (cancellate per "
          "sbaglio) che hanno link e Rif. Pagina, lasciando invariate quelle compilate, e te le elenca.\n"
-         "STEP 5  salva il file Excel e crea dist/<AAAA-MM-GG>/DBFlotte1000.html con la copia del file Excel.\n"
+         "STEP 5  solo se TUTTI gli step sono terminati con esito positivo la nuova memoria dello STEP 0 "
+         "viene salvata e diventa il riferimento; in caso di errore o interruzione la memoria resta quella di "
+         "prima e devi ripartire da capo con la voce 0.\n"
          "Le istruzioni per te sono scritte in GIALLO. La versione precedente del file Excel è archiviata in _OLD/.",
          opzione0_total),
         ("0C", "OPZIONE 0 CREA DB CONFIG: crea solo la memoria Codice/Rev del foglio CONFIG",
-         "Legge il foglio CONFIG e salva la memoria «FOGLIO CONFIG CODICE-REV FRS PER CONFIGURAZIONE» in "
-         "db_config/config_db.json (copia leggibile config_db.csv): DOC ID (col B), tipo di documento (FRS, FPD, "
-         "FS, WT, EPL, GEN, ICD), configurazione, Codice e Rev. È il riferimento con cui la successiva OPZIONE 0 "
-         "TOTAL riconosce i documenti cambiati: usala per ripartire da zero dopo aver allineato a mano il DB. "
+         "Crea semplicemente la memoria: legge il foglio CONFIG e salva «FOGLIO CONFIG CODICE-REV FRS PER "
+         "CONFIGURAZIONE» in db_config/config_db.json (copia leggibile config_db.csv): DOC ID (col B), tipo di "
+         "documento (FRS, FPD, FS, WT, EPL, GEN, ICD), configurazione, Codice e Rev. È il riferimento con cui la "
+         "successiva OPZIONE 0 TOTAL riconosce i documenti cambiati: usala quando vuoi, per esempio per ripartire "
+         "da zero dopo aver allineato a mano il DB. Il file Excel non viene modificato. "
          "All'avvio il file Excel viene copiato in «DB_FLOTTE HISTORY OPZ. 0/<data_ora>/».",
          opzione0_crea_db_config),
         ("0W", "Crea solo la pagina web DBFlotte1000.html dal file Excel attuale (come AVVIA_WEB.bat)",
@@ -222,8 +228,9 @@ def show_menu(items) -> None:
         last = max(dist, key=lambda x: x.stat().st_mtime)
         print(f"  🌐 Ultima pagina {last.name} creata il "
               f"{time.strftime('%d/%m/%Y %H:%M', time.localtime(last.stat().st_mtime))} in {last.parent}")
-    groups = [("OPZIONE 0 (aggiornamento incrementale dal foglio CONFIG + pagina DBFlotte1000.html)", ("0", "0C", "0W")),
-              ("ANALISI DEL DB FLOTTE (aggiornano il file Excel)", ("1", "2", "3", "4", "5", "18")),
+    groups = [("AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)",
+               ("0", "0C", "0W", "1")),
+              ("ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)", ("2", "3", "4", "5", "18")),
               ("INTELLIGENZA ARTIFICIALE (addestramento e conoscenza)", ("6", "7", "15", "16", "8", "9", "10", "17")),
               ("CONFIGURAZIONE E PUBBLICAZIONE", ("11", "12", "13", "14"))]
     by = {k: t for k, t, _, _ in items}
