@@ -1,14 +1,17 @@
 """
-opzione0.py — OPZIONE 0 TOTAL e OPZIONE 0 CREA DB CONFIG.
+opzione0.py — OPZIONE 0 TOTAL, OPZIONE 0 CREA DB CONFIG e pagina web (0W).
 
-OPZIONE 0 CREA DB CONFIG
+OPZIONE 0 CREA DB CONFIG (voce 0C)
     Legge il foglio CONFIG e salva la memoria "FOGLIO CONFIG CODICE-REV FRS
     PER CONFIGURAZIONE" (config_db.py): Codice e Rev di ogni DOC ID per
-    ogni configurazione.
+    ogni configurazione. Serve a creare (o ricreare) il riferimento quando
+    lo decide l'utente.
 
-OPZIONE 0 TOTAL (aggiornamento incrementale dopo una modifica del foglio CONFIG)
-    STEP 0  nuova memoria del foglio CONFIG e confronto con la precedente:
-            un documento e' cambiato se ha Codice o Rev diversi.
+OPZIONE 0 TOTAL (voce 0, aggiornamento incrementale dopo una modifica del
+foglio CONFIG). Aggiorna SOLO il file Excel del DB Flotte: nessuna pagina web.
+    STEP 0  nuova memoria del foglio CONFIG (come la voce 0C), tenuta da parte,
+            e confronto con quella salvata: un documento e' cambiato se ha
+            Codice o Rev diversi.
     STEP 1  per ogni FRS cambiato, nelle funzioni con quel DOC ID e quella
             configurazione:
               - file presente nella cartella <cfg>/CONFIG/FRS → Rif. Pagina e
@@ -29,16 +32,17 @@ OPZIONE 0 TOTAL (aggiornamento incrementale dopo una modifica del foglio CONFIG)
             celle del caso 3; in piu' le celle "Funzioni AI" VUOTE di altri
             documenti (cancellate per sbaglio) con link e Rif. Pagina vengono
             compilate di nuovo; quelle compilate restano invariate.
-    STEP 5  salvataggio, pagina web dist/<AAAA-MM-GG>/DBFlotte1000.html e
-            copia del file Excel nella stessa cartella; la nuova memoria del
-            foglio CONFIG diventa quella di riferimento.
+    STEP 5  solo se TUTTI gli step sono terminati con esito positivo la
+            nuova memoria dello STEP 0 viene salvata e diventa il riferimento.
+            In caso di errore o interruzione la memoria resta quella di prima:
+            l'utente riparte da capo con l'OPZIONE 0 TOTAL.
 
 All'avvio (TOTAL e CREA DB CONFIG) il file Excel viene copiato in
 "DB_FLOTTE HISTORY OPZ. 0/<AAAA-MM-GG_hh-mm-ss>/": la copia resta solo se
 l'opzione termina con successo.
 
-python opzione0.py --web   solo la pagina dist/<data>/DBFlotte1000.html dal
-                           file Excel attuale (AVVIA_WEB.bat)
+python opzione0.py --web   voce 0W: solo la pagina dist/<data>/DBFlotte1000.html
+                           dal file Excel attuale (AVVIA_WEB.bat)
 """
 from __future__ import annotations
 
@@ -73,6 +77,10 @@ FILL_WHITE = PatternFill(fill_type="solid", fgColor="FFFFFFFF")
 
 class Aborted(Exception):
     """L'utente ha interrotto l'opzione (risposta «q»)."""
+
+
+class Failed(Exception):
+    """Una funzione dell'OPZIONE 0 TOTAL non è terminata con esito positivo."""
 
 
 # ---------------------------------------------------------------------------
@@ -998,25 +1006,68 @@ def step4(ok: list[Target]) -> int:
     params = run_options.Option1Params(
         overwrite="S",
         scope=Scope(sorted({t.doc_id for t in todo}), sorted({t.func_id for t in todo}), configs),
-        only_cells=only, rif_pagina=False, mark_not_updated=False)
+        only_cells=only, mark_not_updated=False)
+    if not FAF.check_prerequisites():
+        raise Failed("analisi AI non avviabile: Ollama non raggiungibile o file Excel mancante "
+                     "(vedi i messaggi sopra)")
     info(f"⏳ Avvio dell'analisi AI su {len(only)} celle (il dettaglio segue nel log)…\n")
-    rc = FAF.run(params=params)
+    FAF.run(params=params)
     say("")
-    if rc == 0:
-        done("STEP 4 terminato")
-    else:
-        yellow(f"  ⚠ L'analisi AI è terminata con codice {rc}: controlla i messaggi sopra (es. Ollama non avviato).")
-    return rc
+    if FAF.last_error:
+        raise Failed(f"analisi AI non completata: {FAF.last_error}")
+    bad = unfinished_ai(ok)
+    if bad:
+        yellow(f"\n  ⚠ {len(bad)} celle «Funzioni AI» delle funzioni aggiornate (CASO 3) non sono state "
+               "compilate correttamente:")
+        for t, coord, why in bad[:40]:
+            yellow(f"      • cella {coord}: {t.label()} → {why}")
+        if len(bad) > 40:
+            yellow(f"      … e altre {len(bad) - 40}")
+        raise Failed(f"{len(bad)} celle «Funzioni AI» delle funzioni aggiornate non compilate")
+    left = unfinished_ai(es.recover)
+    if left:
+        yellow(f"\n  ℹ {len(left)} celle «Funzioni AI» di documenti NON aggiornati non sono state compilate "
+               "(controlla link e documento):")
+        for t, coord, why in left[:40]:
+            yellow(f"      • cella {coord}: {t.label()} → {why}")
+    done("STEP 4 terminato")
+    return len(only)
+
+
+def unfinished_ai(targets: list[Target]) -> list[tuple[Target, str, str]]:
+    """Celle «Funzioni AI» dei target rimaste vuote o con un messaggio di errore."""
+    if not targets:
+        return []
+    ws = load()[cfg.SHEET_FUNZIONI]
+    sh = parse_funzioni(ws)
+    errors = [norm(getattr(cfg, "FUNC_TXT_DOC_NOT_FOUND", "RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO"))]
+    out = []
+    for t in targets:
+        b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
+        if not b or not b.ai_row or not col:
+            continue
+        cell = ws.cell(b.ai_row, col)
+        txt = _str(cell.value)
+        if not txt:
+            why = "cella vuota (link, Rif. Pagina o documento non utilizzabili)"
+        elif norm(txt) in errors:
+            why = txt
+        elif "[Errore AI:" in txt or txt.startswith(("[Testo non estratto", "[Testo non disponibile")):
+            why = txt.splitlines()[0][:120]
+        else:
+            continue
+        out.append((t, cell.coordinate, why))
+    return out
 
 
 # ---------------------------------------------------------------------------
-# STEP 5
+# Pagina web (voce 0W / AVVIA_WEB.bat)
 # ---------------------------------------------------------------------------
 
 def export_web(progress=print) -> Path:
     """
     Pagina web DBFlotte1000.html + copia del file Excel in dist/<AAAA-MM-GG>/,
-    dal contenuto attuale del file Excel del progetto (STEP 5 e AVVIA_WEB.bat).
+    dal contenuto attuale del file Excel del progetto (voce 0W e AVVIA_WEB.bat).
     """
     import export_user
     out = Path(cfg.DIST_DIR) / datetime.now().strftime("%Y-%m-%d")
@@ -1025,20 +1076,22 @@ def export_web(progress=print) -> Path:
     return Path(page) if page else out / cfg.OPZIONE0_PAGE_NAME
 
 
-def step5(new_table: dict, progress=print) -> Path:
-    step_header(5, "Pagina web e file Excel aggiornati", [
-        f"Crea dist/<AAAA-MM-GG>/{cfg.OPZIONE0_PAGE_NAME} con la copia del file Excel aggiornato.",
-        f"La memoria «{cfg.CONFIG_DB_TITLE}» diventa il nuovo riferimento.",
+# ---------------------------------------------------------------------------
+# STEP 5
+# ---------------------------------------------------------------------------
+
+def step5(new_table: dict) -> None:
+    step_header(5, "Chiusura: DB Flotte aggiornato e nuova memoria CONFIG", [
+        f"Tutti gli step sono terminati con esito positivo: il file Excel {Path(cfg.EXCEL_PATH).name} "
+        "è aggiornato (la pagina web NON viene creata: usa la voce 0W).",
+        f"La memoria «{cfg.CONFIG_DB_TITLE}» letta allo STEP 0 diventa il nuovo riferimento.",
     ])
     xs = pending_x()
     REPORT["x"] = len(xs)
     if xs:
         report_x(xs)
-    info("⏳ Creazione della pagina web (può richiedere qualche minuto)…")
-    page = export_web(progress)
     config_db.save(new_table)
     done(f"Memoria «{cfg.CONFIG_DB_TITLE}» aggiornata: {cfg.CONFIG_DB_FILE}")
-    return page
 
 
 # ---------------------------------------------------------------------------
@@ -1079,7 +1132,7 @@ def crea_db_config(progress=print) -> int:
     return 0
 
 
-def _summary(changes: list, page: Path, hist: History) -> None:
+def _summary(changes: list, hist: History) -> None:
     say("\n" + "═" * W)
     say("  ✅ OPZIONE 0 TOTAL completata — RIEPILOGO")
     say("═" * W)
@@ -1100,18 +1153,29 @@ def _summary(changes: list, page: Path, hist: History) -> None:
     for k, v in rows:
         say(f"  {k:<56} {v}")
     say("")
-    say(f"  🌐 Pagina web     : {page}")
     say(f"  📊 File Excel     : {cfg.EXCEL_PATH}")
     if hist.folder:
         say(f"  🗂  Storico DB     : {hist.folder}")
     say(f"  🧾 Memoria CONFIG : {cfg.CONFIG_DB_FILE}")
+    say("  🌐 Pagina web     : non creata (usa la voce 0W quando vuoi pubblicarla)")
     if REPORT.get("x"):
         yellow(f"\n  ⚠ Ricorda: sostituisci le {REPORT['x']} «{txt_invalid()}» rosse con il nuovo numero di pagina.")
     say("═" * W)
 
 
-def total(progress=print) -> int:
-    """OPZIONE 0 TOTAL. Ritorna 0 se completata."""
+def _not_saved(reason: str) -> None:
+    yellow(f"\n  ⛔ OPZIONE 0 TOTAL {reason}: la memoria del foglio CONFIG NON è stata aggiornata.\n"
+           "     Riparti da capo con l'OPZIONE 0 TOTAL: i documenti cambiati verranno rielaborati.")
+
+
+def total() -> int:
+    """
+    OPZIONE 0 TOTAL. Ritorna 0 se completata.
+
+    La nuova memoria del foglio CONFIG (STEP 0, come la voce 0C) resta in
+    memoria e viene salvata come riferimento solo allo STEP 5, cioè se tutti
+    gli step terminano con esito positivo; altrimenti l'utente riparte da capo.
+    """
     import old_archive
     import run_options
     _console()
@@ -1119,15 +1183,17 @@ def total(progress=print) -> int:
     banner("OPZIONE 0 TOTAL",
            "Aggiornamento incrementale del DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG: "
            "STEP 0 memoria · STEP 1 pulizia · STEP 2 Rif. Pagina · STEP 3 CHECK · STEP 4 Funzioni AI e "
-           "Requisiti · STEP 5 pagina web. Le istruzioni per te sono scritte in GIALLO.")
+           "Requisiti · STEP 5 chiusura. Aggiorna solo il file Excel (nessuna pagina web). "
+           "Le istruzioni per te sono scritte in GIALLO.")
     with History("OPZIONE 0 TOTAL") as hist:
         run_options.set_update_db(True)
         old_archive.begin("0", "OPZIONE 0 TOTAL", details={}, sheets=[cfg.SHEET_FUNZIONI, cfg.SHEET_REQUISITI])
         old_archive.set_update_db(True)
         try:
             step_header(0, f"Memoria «{cfg.CONFIG_DB_TITLE}»", [
-                "Legge Codice e Rev di ogni DOC ID per configurazione dal foglio CONFIG.",
-                "Li confronta con la memoria precedente: un documento è cambiato se Codice o Rev sono diversi.",
+                "Legge Codice e Rev di ogni DOC ID per configurazione dal foglio CONFIG (come la voce 0C) e "
+                "tiene la nuova memoria da parte: diventa il riferimento solo se l'opzione termina con successo.",
+                "La confronta con la memoria salvata: un documento è cambiato se Codice o Rev sono diversi.",
             ])
             old = config_db.load()
             new = config_db.build()
@@ -1140,7 +1206,7 @@ def total(progress=print) -> int:
                 changes = []
             else:
                 changes = config_db.diff(old, new)
-                info(f"🧾 Memoria precedente del {old.get('created', '?')}: {len(changes)} documenti cambiati")
+                info(f"🧾 Memoria salvata del {old.get('created', '?')}: {len(changes)} documenti cambiati")
             frs = [c for c in changes if c.is_frs]
             other = [c for c in changes if not c.is_frs]
             for c in changes:
@@ -1158,15 +1224,25 @@ def total(progress=print) -> int:
                 step4([])
             else:
                 info("Prima esecuzione: salto gli STEP 1-4.")
-            page = step5(new, progress)
+            step5(new)
             old_archive.finish("completata")
             hist.ok = True
         except (Aborted, KeyboardInterrupt):
-            yellow("\n  ⛔ OPZIONE 0 TOTAL interrotta: la memoria del foglio CONFIG NON è stata aggiornata,\n"
-                   "     alla prossima esecuzione i documenti cambiati verranno rielaborati.")
+            _not_saved("interrotta")
             old_archive.finish("interrotta dall'utente")
             return 130
-    _summary(changes, page, hist)
+        except Failed as exc:
+            yellow(f"\n  ✖ {exc}")
+            _not_saved("non completata")
+            old_archive.finish(f"non completata: {exc}")
+            return 1
+        except Exception as exc:
+            log.error(f"OPZIONE 0 TOTAL non completata: {exc}", exc_info=True)
+            yellow(f"\n  ✖ Errore: {exc}")
+            _not_saved("non completata")
+            old_archive.finish(f"errore: {exc}")
+            return 1
+    _summary(changes, hist)
     return 0
 
 

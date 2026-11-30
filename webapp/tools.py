@@ -341,8 +341,10 @@ OPTIONS = [
      "title": "Analisi completa FRS: sintesi AI delle funzioni + estrazione e confronto requisiti",
      "sheets": "Funzioni, Requisiti, Reqs not matched",
      "desc": "Legge i PDF FRS di ogni configurazione, scrive la sintesi AI di ogni funzione e confronta i "
-             "requisiti fra configurazioni. È l'opzione più lunga: per esecuzioni parziali indicare FRS, "
-             "funzioni, configurazioni, FUNC ID di partenza o numero massimo di celle.",
+             "requisiti fra configurazioni. Il Rif. Pagina NON viene calcolato (usa la voce 3): si usa quello "
+             "del foglio Funzioni; senza link o senza Rif. Pagina la cella «Funzioni AI» resta vuota e i "
+             "requisiti di quel documento non vengono popolati. È l'opzione più lunga: per esecuzioni parziali "
+             "indicare FRS, funzioni, configurazioni, FUNC ID di partenza o numero massimo di celle.",
      "params": ["frs", "funcs", "configs", "start", "max_cells", "overwrite", "no_rnm", "results_only"]},
     {"mode": "2",
      "title": "Ricostruisci l'indice delle funzioni dai PDF FRS",

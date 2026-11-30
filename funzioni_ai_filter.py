@@ -194,6 +194,12 @@ def _save_workbook(wb) -> None:
 # ---------------------------------------------------------------------------
 # Orchestrazione principale
 # ---------------------------------------------------------------------------
+
+# Motivo per cui l'ultima run() non e' stata completata ("" = completata):
+# l'OPZIONE 0 TOTAL salva la memoria del foglio CONFIG solo se e' vuoto.
+last_error: str = ""
+
+
 def run(start_from_func_id: str = "", params: Option1Params | None = None) -> int:
     """
     Opzione 1 con i parametri scelti dall'utente (Option1Params: numero di
@@ -202,6 +208,8 @@ def run(start_from_func_id: str = "", params: Option1Params | None = None) -> in
     vengono salvate nel file Excel insieme a storico e cache; la funzione in
     lavorazione diventa il punto di ripresa della prossima esecuzione.
     """
+    global last_error
+    last_error = ""
     params = params or Option1Params(start=start_from_func_id)
     if start_from_func_id and not params.start:
         params.start = start_from_func_id
@@ -220,7 +228,9 @@ def run(start_from_func_id: str = "", params: Option1Params | None = None) -> in
             f"  CELLE 'Funzioni AI' COMPILATE : {ctx['filled']}\n"
             f"  RIGHE 'Requisiti' SCRITTE     : {ctx['req_rows']}"
         )
+        last_error = f"esecuzione interrotta alla funzione {ctx['func_id']}"
         return ctx["filled"]
+    last_error = ctx.get("error") or ("esecuzione interrotta" if interrupt_guard.interrupted else "")
     if not interrupt_guard.interrupted:
         interrupt_guard.clear_checkpoint("1")
     return n
@@ -347,6 +357,7 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
         ws_data = wb_data[cfg.SHEET_FUNZIONI]
     except Exception as exc:
         log.error(f"Impossibile aprire il file (data_only): {exc}")
+        ctx["error"] = f"file Excel non apribile: {exc}"
         return 0
 
     try:
@@ -354,9 +365,11 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
         ws_write = wb_write[cfg.SHEET_FUNZIONI]
     except PermissionError:
         log.error("Il file Excel è aperto. Chiudilo prima di eseguire lo script.")
+        ctx["error"] = "file Excel aperto in Excel"
         return 0
     except Exception as exc:
         log.error(f"Impossibile aprire il file (write): {exc}")
+        ctx["error"] = f"file Excel non apribile: {exc}"
         return 0
 
     # ── Foglio Requisiti (creato se manca) ─────────────────────────────────
@@ -372,33 +385,18 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
     sd = support_loader.load(wb_data)
     if not sd.is_valid():
         log.error("Fogli di supporto non validi (base URL mancante).")
+        ctx["error"] = "fogli di supporto non validi (base URL mancante)"
         return 0
 
-    # ── FASE 0: Rif. Pagina dinamico ─────────────────────────────────────
-    # Va eseguita PRIMA di excel_scanner.scan(): gli URL dei FillTarget
-    # leggono la cella "Rif. Pagina" per comporre il frammento "#page=".
-    if getattr(cfg, "RIF_PAGINA_DYNAMIC", False) and params.rif_pagina:
-        try:
-            rif_stats = rif_pagina.run_pass(
-                ws_write, ws_data, sd, start_from_func_id=start,
-                scope=None if scope.is_full else scope,
-            )
-            if rif_stats.written:
-                save_workbook(wb_write)
-            if rif_stats.interrupted:
-                # Interrotto durante la FASE 0: i riferimenti trovati sono
-                # salvati, si riprende dalla funzione in lavorazione.
-                interrupt_guard.save_checkpoint("1", rif_stats.interrupted_at)
-                history_tracker.save_state()
-                return 0
-        except Exception as exc:
-            log.error(f"Rif. Pagina dinamico non completato: {exc}", exc_info=True)
-
     # ── FillTarget ────────────────────────────────────────────────────────
+    # L'opzione 1 NON calcola il Rif. Pagina (lo fa solo l'opzione 3): usa le
+    # celle "Rif. Pagina" del foglio Funzioni cosi' come sono. Senza link o
+    # senza Rif. Pagina la cella "Funzioni AI" resta vuota e i requisiti di
+    # quel documento non vengono popolati (link_issues=False: nessun messaggio).
     all_targets = list(
         excel_scanner.scan(ws_write, ws_data, sd, start_from_func_id=start,
                            include_filled=params.include_filled,
-                           link_issues=getattr(cfg, "FUNC_MARK_LINK_ISSUES", True))
+                           link_issues=False)
     )
     if not scope.is_full:
         all_targets = [t for t in all_targets
@@ -412,23 +410,8 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
         base = _req_norm(cfg.REQ_BASE_CONFIG)
         all_targets = [t for t in all_targets
                        if (t.row, t.col) in only
-                       or ((t.func_id, t.doc_id) in groups_on and not t.link_issue
+                       or ((t.func_id, t.doc_id) in groups_on
                            and _req_norm(t.config_name) == base)]
-    # Configurazioni senza documento: solo il messaggio, nessun confronto
-    issue_targets = [t for t in all_targets if t.link_issue]
-    all_targets = [t for t in all_targets if not t.link_issue]
-    for t in issue_targets:
-        _write_link_issue(ws_write.cell(t.row, t.col), t.link_issue)
-        run_options.tracker.add(ws_write.title, f"{t.func_id} / {t.doc_id}",
-                                ws_write.cell(t.row, t.col).coordinate)
-        ctx["scope"].add((t.row, t.col))
-        ctx["dirty"] = True
-    if issue_targets:
-        n_miss = sum(t.link_issue == excel_scanner.LINK_MISSING for t in issue_targets)
-        log.info(f"Celle 'Funzioni AI' senza documento: {n_miss} "
-                 f"«{excel_scanner.link_issue_text(excel_scanner.LINK_MISSING)}», "
-                 f"{len(issue_targets) - n_miss} "
-                 f"«{excel_scanner.link_issue_text(excel_scanner.LINK_BROKEN)}»")
     old_archive.add_scope(
         f"Foglio {cfg.SHEET_FUNZIONI}: {len(all_targets)} celle 'Funzioni AI' "
         f"candidate in {len({t.func_id for t in all_targets})} funzioni"

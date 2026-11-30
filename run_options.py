@@ -103,8 +103,6 @@ class Option1Params:
     # ricalcolate; le altre configurazioni del gruppo servono solo da
     # riferimento al confronto e restano invariate (None = tutte).
     only_cells: set | None = None
-    # False = salta la FASE 0 (Rif. Pagina dinamico) dell'opzione 1
-    rif_pagina: bool = True
     # False = nessun commento "Not updated" sulle celle fuori ambito
     mark_not_updated: bool = True
 
