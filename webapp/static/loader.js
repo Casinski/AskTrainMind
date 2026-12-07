@@ -532,7 +532,7 @@ function choices(opts) {
       <ul><li><b>Cartella</b>: scegli <b>${folder}</b> (quella che contiene questa pagina, il file Excel e ${esc(DOCROOT)}) e conferma «Visualizza file». ${HAS_PICKER ? "Il browser la ricorda: le volte successive basta «Riapri» (o si apre da sola)." : "In questo browser va scelta a ogni apertura (Edge e Chrome la ricordano)."} I PDF si vedono dentro la pagina.</li>
       <li><b>Solo il file Excel</b>: ${PROTO === "file:" ? `i PDF vengono letti dalla cartella ${esc(DOCROOT)} accanto alla pagina.` : "i PDF si aprono su SharePoint (🌐)."}</li>
       <li>Se nella cartella ci sono più file Excel la pagina chiede quale usare. Nulla viene modificato: la pagina legge soltanto.</li>
-      <li>Che cosa contiene la memoria del foglio CONFIG e quali PDF devono essere in ${esc(DOCROOT)}: apri <b>${esc(MEMPAGE)}</b> nella stessa cartella.</li></ul></details>
+      <li>Il foglio CONFIG dell'ultimo aggiornamento (Codice e Rev di ogni documento per configurazione): apri <b>${esc(MEMPAGE)}</b> nella stessa cartella.</li></ul></details>
     <input type="file" id="asDirIn" webkitdirectory directory multiple hidden>
     <input type="file" id="asFileIn" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>`);
   const dirIn = $("#asDirIn", el), fileIn = $("#asFileIn", el);
@@ -656,7 +656,7 @@ async function start(res, src) {
     const list = [...new Set(Object.values(PDF.missing))].sort();
     notes.push(`⚠️ <b>${list.length} PDF</b> indicati nel file Excel non sono nella cartella ${esc(DOCROOT)} (nei riquadri resta 🌐 SharePoint).
       <details><summary>Elenco dei file mancanti</summary><div class="as-miss">${list.map(esc).join("<br>")}</div></details>
-      Caricali nella cartella sincronizzata (vedi anche ${esc(MEMPAGE)}).`);
+      Caricali nella cartella sincronizzata (percorso ${esc(DOCROOT)}/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf).`);
   }
   if (res.changed.length) {
     notes.push(`⚠️ Il file <b>${esc(res.name)}</b> è stato modificato (fogli ${res.changed.map(s => "<b>" + esc(s) + "</b>").join(", ")}) dopo l'ultimo aggiornamento dei dati della pagina

@@ -330,8 +330,9 @@ def _build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str
         if not f:
             continue
         n += 1
-        if n % 100 == 0:
-            progress(f"    indice dei documenti: {n}/{len(details)} funzioni, {len(items)} passaggi")
+        if n % 25 == 0 or n == len(details):
+            progress(f"    indice dei documenti {100 * n // max(1, len(details)):3d}%: {n}/{len(details)} funzioni, "
+                     f"{len(items)} passaggi")
         refs = {}
         for c in configs:
             r = qa.doc_ref(model, f, c)

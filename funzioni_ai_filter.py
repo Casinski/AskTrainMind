@@ -519,8 +519,10 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
 
     filled_count = 0
     limit_hit = False
+    from progress import fmt_eta
+    n_groups, t_groups = len(groups), time.time()
 
-    for (func_id, doc_id), group_targets in groups.items():
+    for g_ix, ((func_id, doc_id), group_targets) in enumerate(groups.items()):
         if limit_hit:
             break
         # Contatori e punto di ripresa aggiornati a ogni gruppo: servono al
@@ -531,10 +533,14 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
                 autosaver.tick(ctx["dirty"])
             ctx["func_id"] = func_id
 
+        eta = ""
+        if g_ix:
+            el = time.time() - t_groups
+            eta = f" · restano ~{fmt_eta(el / g_ix * (n_groups - g_ix))}"
         log.info(
             f"\n{'═'*55}\n"
-            f"  {func_id} / {doc_id} "
-            f"({len(group_targets)} config)\n"
+            f"  [{100 * g_ix // max(1, n_groups):3d}%] {g_ix + 1}/{n_groups} · {func_id} / {doc_id} "
+            f"({len(group_targets)} config){eta}\n"
             f"{'═'*55}"
         )
 

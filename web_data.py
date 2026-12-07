@@ -352,12 +352,13 @@ def update(progress=print, xp: Path | None = None) -> dict | None:
     progress(f"  🌐 Dati della pagina web {getattr(cfg, 'OPZIONE0_PAGE_NAME', 'DBFlotte1000.html')} "
              f"(possono servire alcuni minuti)…")
     data, _ = export_user.build_data(lambda m: progress("  " + str(m).strip()), mode="relative", xp=xp)
+    progress(f"  [ 98%] Scrittura dei dati nel foglio nascosto «{SHEET}» di {xp.name}…")
     try:
         head = dict(embed(xp, data, progress))
     except ExcelBusy as exc:
         progress(f"  ⚠️ {exc}")
         return None
-    progress(f"    ({time.time() - t0:.0f} s) La pagina {getattr(cfg, 'OPZIONE0_PAGE_NAME', 'DBFlotte1000.html')} "
+    progress(f"  [100%] ({time.time() - t0:.0f} s) La pagina {getattr(cfg, 'OPZIONE0_PAGE_NAME', 'DBFlotte1000.html')} "
              f"mostrerà questi dati quando il file Excel sarà nella sua cartella.")
     return head
 
