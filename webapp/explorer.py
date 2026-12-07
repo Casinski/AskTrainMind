@@ -263,6 +263,12 @@ def _req_entry(row, view: dict, ai: bool = False) -> dict:
     for c, cell in cells.items():
         if cell["g"] == 0 and groups and groups[0] and view[c]["kind"] == "unknown":
             cell["k"] = "eq"
+    # spiegazioni già scritte nel foglio dalle opzioni 1/0 (base ↔ configurazione)
+    base = next((c for c, v in view.items() if v["kind"] == "ref" and v["desc"]), None)
+    if base and len(groups) > 1:
+        for c, v in view.items():
+            if c != base and v["desc"] and reqai.CONCEPT_HEADER in (row.cells.get(c) or ""):
+                reqai.seed_concept_from_cell(view[base]["desc"], base, v["desc"], c, row.cells.get(c) or "")
     desc = next((x for x in groups if x), "") or next((v["desc"] for v in view.values() if v["desc"]), "")
     rq = {"id": row.req_id, "cells": cells, "desc": " ".join(desc.split())}
     if len(groups) > 1:      # testi diversi fra le configurazioni (indice = cella "g")

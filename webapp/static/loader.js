@@ -2,7 +2,7 @@
    La pagina non contiene i dati: all'apertura legge il file Excel del DB Flotte che sta nella
    sua stessa cartella (DB_ETR1000) e i PDF della cartella DOC_FLOTTE accanto.
    I dati sono nel foglio nascosto «_ATM_WEB» del file Excel (scritto dal programma con le
-   voci 0, 0D, 1…, vedi web_data.py); la pagina:
+   voci 0C / 0D, vedi web_data.py e USER.md); la pagina:
      • ottiene il file Excel: cartella scelta dall'utente (ricordata per le aperture successive),
        file Excel scelto o trascinato, oppure SharePoint (pagina aperta dal sito, stessa origine);
      • se nella cartella ci sono più file Excel chiede quale usare;
@@ -532,7 +532,7 @@ function choices(opts) {
       <ul><li><b>Cartella</b>: scegli <b>${folder}</b> (quella che contiene questa pagina, il file Excel e ${esc(DOCROOT)}) e conferma «Visualizza file». ${HAS_PICKER ? "Il browser la ricorda: le volte successive basta «Riapri» (o si apre da sola)." : "In questo browser va scelta a ogni apertura (Edge e Chrome la ricordano)."} I PDF si vedono dentro la pagina.</li>
       <li><b>Solo il file Excel</b>: ${PROTO === "file:" ? `i PDF vengono letti dalla cartella ${esc(DOCROOT)} accanto alla pagina.` : "i PDF si aprono su SharePoint (🌐)."}</li>
       <li>Se nella cartella ci sono più file Excel la pagina chiede quale usare. Nulla viene modificato: la pagina legge soltanto.</li>
-      <li>Che cosa contiene la memoria del foglio CONFIG e quali PDF devono essere in ${esc(DOCROOT)}: apri <b>${esc(MEMPAGE)}</b> nella stessa cartella.</li></ul></details>
+      <li>Il foglio CONFIG dell'ultimo aggiornamento (Codice e Rev di ogni documento per configurazione): apri <b>${esc(MEMPAGE)}</b> nella stessa cartella.</li></ul></details>
     <input type="file" id="asDirIn" webkitdirectory directory multiple hidden>
     <input type="file" id="asFileIn" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>`);
   const dirIn = $("#asDirIn", el), fileIn = $("#asFileIn", el);
@@ -620,7 +620,7 @@ async function run(src) {
   }
 }
 function noDataHelp() {
-  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>0D</b>, oppure al termine delle voci 0 e 1). Poi copia il file Excel aggiornato in questa cartella.</div>`;
+  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>0C</b>, dopo la voce 1 o la voce 0; oppure voce <b>0D</b>). Poi copia il file Excel aggiornato in questa cartella.</div>`;
 }
 
 async function start(res, src) {
@@ -656,11 +656,11 @@ async function start(res, src) {
     const list = [...new Set(Object.values(PDF.missing))].sort();
     notes.push(`⚠️ <b>${list.length} PDF</b> indicati nel file Excel non sono nella cartella ${esc(DOCROOT)} (nei riquadri resta 🌐 SharePoint).
       <details><summary>Elenco dei file mancanti</summary><div class="as-miss">${list.map(esc).join("<br>")}</div></details>
-      Caricali nella cartella sincronizzata (vedi anche ${esc(MEMPAGE)}).`);
+      Caricali nella cartella sincronizzata (percorso ${esc(DOCROOT)}/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf).`);
   }
   if (res.changed.length) {
     notes.push(`⚠️ Il file <b>${esc(res.name)}</b> è stato modificato (fogli ${res.changed.map(s => "<b>" + esc(s) + "</b>").join(", ")}) dopo l'ultimo aggiornamento dei dati della pagina
-      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>0D</b> (o 0 / 1) del programma sul file e ricopialo qui.`);
+      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>0C</b> (o 0D) del programma sul file e ricopialo qui.`);
   }
   // meta: file effettivamente letto
   const m = S.meta;

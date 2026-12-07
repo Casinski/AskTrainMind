@@ -142,6 +142,9 @@ def setup(level: int = logging.INFO, console: bool = True,
     """
     root = logging.getLogger()
     root.setLevel(min(level, console_level or level))
+    # una riga «HTTP Request: POST …/api/chat» per ogni chiamata al modello: solo rumore e tempo
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     fh = _file_handler()
     fh.setLevel(level)
     if fh not in root.handlers:

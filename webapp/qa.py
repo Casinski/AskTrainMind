@@ -950,10 +950,14 @@ def domain_vocab(model: dict) -> set:
 
 
 def related_functions(model: dict, term: dict, limit: int = 10) -> list[str]:
-    words = [term["term"], *term.get("aliases", [])]
-    rx = re.compile(r"(?<![\w\-])(" + "|".join(re.escape(w.lower()) for w in words if len(w) >= 2) + r")(?![\w\-])")
+    words = [w.lower() for w in [term["term"], *term.get("aliases", [])] if len(w) >= 2]
+    if not words:
+        return []
+    rx = re.compile(r"(?<![\w\-])(" + "|".join(re.escape(w) for w in words) + r")(?![\w\-])")
     scored = []
     for fid, b in _blobs(model).items():
+        if not any(w in b for w in words):     # filtro veloce: la regex trova solo queste sottostringhe
+            continue
         n = len(rx.findall(b))
         if n:
             scored.append((n + (5 if rx.search(fid.lower()) else 0), fid))

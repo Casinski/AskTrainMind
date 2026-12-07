@@ -336,6 +336,38 @@ def _save_progress(ctx: dict, final: bool = True) -> None:
             log.info("  Nessuna modifica al file Excel da salvare.")
 
 
+def _prefetch_summaries(group_targets, config_texts, valid_texts, doc_paths, params) -> None:
+    """
+    Configurazione base assente: ogni configurazione del gruppo riceve un riassunto
+    dal modello. Le chiamate partono in parallelo (LLM_PARALLEL_WORKERS) e riempiono
+    la cache dei riassunti; la scrittura delle celle resta sequenziale e identica.
+    """
+    base = cfg.REQ_BASE_CONFIG.strip().lower()
+    if any(ct.config_name.strip().lower() == base for ct in valid_texts):
+        return
+    workers = max(1, int(getattr(cfg, "LLM_PARALLEL_WORKERS", 3)))
+    texts: dict = {}
+    for ct in config_texts:                 # come nel ciclo: il primo testo della configurazione
+        texts.setdefault(ct.config_name, ct.text)
+    jobs = [t for t in group_targets
+            if texts.get(t.config_name)
+            and doc_paths.get(t.config_name)
+            and (params.only_cells is None or (t.row, t.col) in params.only_cells)]
+    if workers < 2 or len(jobs) < 2:
+        return
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(t):
+        try:
+            ai_synthesizer.summarize_function(func_id=t.func_id, func_desc=t.func_desc, doc_id=t.doc_id,
+                                              config_name=t.config_name, text=texts[t.config_name])
+        except Exception as exc:          # la cella verrà comunque elaborata nel ciclo normale
+            log.debug(f"  riassunto anticipato non riuscito ({t.config_name}): {exc}")
+
+    with ThreadPoolExecutor(max_workers=min(workers, len(jobs))) as ex:
+        list(ex.map(one, jobs))
+
+
 def _run(start_from_func_id: str, ctx: dict) -> int:
     params: Option1Params = ctx.get("params") or Option1Params()
     start = start_from_func_id.strip() or cfg.START_FROM_FUNC_ID.strip()
@@ -487,8 +519,10 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
 
     filled_count = 0
     limit_hit = False
+    from progress import fmt_eta
+    n_groups, t_groups = len(groups), time.time()
 
-    for (func_id, doc_id), group_targets in groups.items():
+    for g_ix, ((func_id, doc_id), group_targets) in enumerate(groups.items()):
         if limit_hit:
             break
         # Contatori e punto di ripresa aggiornati a ogni gruppo: servono al
@@ -499,10 +533,14 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
                 autosaver.tick(ctx["dirty"])
             ctx["func_id"] = func_id
 
+        eta = ""
+        if g_ix:
+            el = time.time() - t_groups
+            eta = f" · restano ~{fmt_eta(el / g_ix * (n_groups - g_ix))}"
         log.info(
             f"\n{'═'*55}\n"
-            f"  {func_id} / {doc_id} "
-            f"({len(group_targets)} config)\n"
+            f"  [{100 * g_ix // max(1, n_groups):3d}%] {g_ix + 1}/{n_groups} · {func_id} / {doc_id} "
+            f"({len(group_targets)} config){eta}\n"
             f"{'═'*55}"
         )
 
@@ -771,6 +809,9 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
                 f"  Riassunto della configurazione base + confronto "
                 f"deterministico su {len(valid_texts)} configurazioni..."
             )
+
+        _prefetch_summaries(group_targets, config_texts, valid_texts,
+                            doc_paths, params)
 
         for target in group_targets:
             my_text = next(

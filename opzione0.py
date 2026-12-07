@@ -104,9 +104,16 @@ def banner(title: str, subtitle: str = "") -> None:
     say("═" * W)
 
 
+# Avanzamento complessivo dell'OPZIONE 0 TOTAL all'inizio di ogni STEP (lo STEP 4,
+# il più lungo, mostra anche la propria percentuale per funzione)
+STEP_PCT = {0: 0, 1: 5, 2: 12, 3: 22, 4: 30, 5: 97}
+
+
 def step_header(n: int | str, title: str, what: list[str] = ()) -> None:
     """Intestazione di uno STEP con l'elenco di cosa succede."""
-    say("\n" + f"┌─ STEP {n} · {title} ".ljust(W, "─"))
+    pct = STEP_PCT.get(n)
+    tag = f"[{pct:3d}%] " if pct is not None else ""
+    say("\n" + f"┌─ {tag}STEP {n}/5 · {title} ".ljust(W, "─"))
     if what:
         say("│  Cosa succede in questo step:")
         for w in what:
@@ -1067,8 +1074,8 @@ def unfinished_ai(targets: list[Target]) -> list[tuple[Target, str, str]]:
 def update_web_data(progress=print) -> bool:
     """
     Dati della pagina DBFlotte1000.html nel foglio nascosto _ATM_WEB del file Excel
-    (web_data.py): voce 0D, al termine delle voci 0, 0C e 1. La pagina, creata una
-    sola volta (voce 0W), li legge dal file Excel copiato nella cartella sincronizzata.
+    (web_data.py): voci 0C e 0D. La pagina, creata una sola volta (voce 0W), li
+    legge dal file Excel copiato nella cartella sincronizzata.
     """
     import web_data
     from webapp import workbook as W
@@ -1081,7 +1088,7 @@ def update_web_data(progress=print) -> bool:
 
 
 def memory_page(table: dict | None = None, progress=print) -> list[Path]:
-    """MemoryDBFlotte1000.html: contenuto della memoria del foglio CONFIG e PDF attesi in DOC_FLOTTE."""
+    """MemoryDBFlotte1000.html: copia di solo testo del foglio CONFIG (riferimento dell'OPZIONE 0 TOTAL)."""
     import memory_page as M
     try:
         return M.write(table, progress=progress)
@@ -1089,6 +1096,45 @@ def memory_page(table: dict | None = None, progress=print) -> list[Path]:
         log.warning(f"{cfg.MEMORY_PAGE_NAME} non creata: {exc}", exc_info=True)
         yellow(f"  ⚠ {cfg.MEMORY_PAGE_NAME} non creata: {exc}")
         return []
+
+
+def offer_copy(files: list[Path], progress=print) -> None:
+    """
+    Copia (su conferma) i file indicati nella cartella sincronizzata con SharePoint
+    che contiene DOC_FLOTTE, se esiste su questo computer. Una pagina
+    DBFlotte1000.html già presente non viene sostituita.
+    """
+    dest = Path(cfg.ONEDRIVE_DOCS_ROOT).parent
+    files = [Path(f) for f in files if f and Path(f).is_file()]
+    if not files or not dest.is_dir() or not sys.stdin or not sys.stdin.isatty():
+        return
+    say("")
+    yellow(f"  Cartella sincronizzata: {dest}")
+    for f in files:
+        yellow(f"    • {f.name}")
+    try:
+        v = input(f"{YELLOW}  ➜ Copio questi file nella cartella sincronizzata? [S = sì, N = no]: {RESET}")
+    except (EOFError, KeyboardInterrupt):
+        return
+    if v.strip().lower() not in ("s", "si", "sì", "y", "yes"):
+        yellow("    File non copiati: copiali a mano (istruzioni: USER.md).")
+        return
+    for f in files:
+        target = dest / f.name
+        try:
+            if target.resolve() == f.resolve():
+                continue
+            shutil.copy2(f, target)
+            progress(f"  ✔ Copiato {f.name} in {dest}")
+        except PermissionError:
+            yellow(f"  ⚠ {target.name} è aperto (Excel / browser) o bloccato da OneDrive: chiudilo e copialo a mano.")
+        except OSError as exc:
+            yellow(f"  ⚠ {f.name} non copiato: {exc}")
+
+
+def _excel() -> Path:
+    from webapp import workbook as W
+    return W.excel_path() or Path(cfg.EXCEL_PATH)
 
 
 def _sync_folder() -> str:
@@ -1100,39 +1146,25 @@ def _sync_folder() -> str:
 def export_web(progress=print) -> Path:
     """
     Voce 0W / AVVIA_WEB.bat, da eseguire UNA SOLA VOLTA: crea in dist/<AAAA-MM-GG>/
-    la pagina DBFlotte1000.html (senza dati: all'apertura legge il file Excel della
-    propria cartella e i PDF di DOC_FLOTTE), MemoryDBFlotte1000.html e la copia del
-    file Excel con i dati della pagina (foglio nascosto _ATM_WEB).
+    SOLO la pagina DBFlotte1000.html (senza dati: all'apertura legge il file Excel
+    della propria cartella e i PDF di DOC_FLOTTE) e LEGGIMI.txt. Non modifica il
+    file Excel e non ricalcola nulla: i dati li scrive la voce 0C.
     """
-    import shutil
     import export_user
     import web_data
     from webapp import workbook as W
     out = Path(cfg.DIST_DIR) / datetime.now().strftime("%Y-%m-%d")
     out.mkdir(parents=True, exist_ok=True)
     xp = W.excel_path()
-    head = web_data.update(progress, xp) if xp else None
-    if head is None:
-        yellow("  ⚠ Dati della pagina non scritti nel file Excel (chiudi il file in Excel e usa poi la voce 0D).")
-    sp = (head or {}).get("spfolder", "")
+    st, head = web_data.status(xp) if xp else ("missing", None)
+    if st == "missing":
+        yellow(f"  ⚠ Il file Excel {xp.name if xp else ''} non contiene ancora i dati della pagina: esegui la voce 0C\n"
+               "    (la pagina si crea lo stesso; mostrerà i dati quando il file Excel li conterrà).")
+    elif st == "stale":
+        yellow("  ⚠ Il file Excel è stato modificato dopo l'ultimo calcolo dei dati della pagina: esegui la voce 0C.")
     folder = _sync_folder()
-    page = export_user.write_shell(out / cfg.OPZIONE0_PAGE_NAME, sp, folder)
+    page = export_user.write_shell(out / cfg.OPZIONE0_PAGE_NAME, (head or {}).get("spfolder", ""), folder)
     progress(f"  🌐 {page.name}: {page}")
-    table = config_db.load()
-    if table is None and xp:
-        try:                      # prima volta: memoria del foglio CONFIG (come la voce 0C)
-            table = config_db.build(xp)
-            config_db.save(table)
-            progress(f"  🧾 Memoria «{cfg.CONFIG_DB_TITLE}» creata: {cfg.CONFIG_DB_FILE}")
-        except Exception as exc:
-            yellow(f"  ⚠ Memoria del foglio CONFIG non creata: {exc}")
-    memory_page(table, progress=progress)
-    if xp:
-        try:
-            shutil.copy2(xp, out / Path(xp).name)
-            progress(f"  📊 Copia del file Excel: {out / Path(xp).name}")
-        except OSError as exc:
-            yellow(f"  ⚠ Copia del file Excel non riuscita: {exc}")
     (out / "LEGGIMI.txt").write_text(_leggimi(folder), encoding="utf-8")
     return page
 
@@ -1140,33 +1172,42 @@ def export_web(progress=print) -> Path:
 def _leggimi(folder: str) -> str:
     return f"""PAGINA WEB {cfg.OPZIONE0_PAGE_NAME} — DB Flotte ETR1000
 =========================================================
+(istruzioni complete: USER.md nella cartella del programma)
 
-La pagina si crea UNA SOLA VOLTA (voce 0W) e si copia nella cartella sincronizzata
-{folder} (SharePoint), insieme a {cfg.MEMORY_PAGE_NAME}:
+Cartella sincronizzata {folder} (SharePoint):
 
   {folder}/
-    {cfg.OPZIONE0_PAGE_NAME}        <- la pagina (non va più rigenerata)
-    {cfg.MEMORY_PAGE_NAME}  <- memoria del foglio CONFIG e PDF attesi
-    DB Flotte ETR1000 Ver_x.y.xlsx    <- il file Excel (fogli CONFIG, Funzioni, Requisiti)
+    {cfg.OPZIONE0_PAGE_NAME}        <- la pagina (voce 0W, UNA SOLA VOLTA)
+    {cfg.MEMORY_PAGE_NAME}  <- memoria del foglio CONFIG, solo testo (voce 0C, 0M e fine OPZIONE 0)
+    DB Flotte ETR1000 Ver_x.y.xlsx    <- il file Excel (fogli CONFIG, Funzioni, Requisiti + dati della pagina)
     {cfg.USER_DOCS_FOLDER}/<configurazione>/CONFIG/<tipo>/<Codice>.pdf
 
 Non serve nessun'altra cartella.
 
-AGGIORNAMENTI (senza rigenerare la pagina)
-  1. Copia in locale il file Excel, aggiorna il foglio CONFIG ed esegui le voci 0C / 0 / 1:
-     al termine il programma scrive nel file Excel i dati della pagina (foglio nascosto
-     «{cfg.WEB_DATA_SHEET}») e aggiorna {cfg.MEMORY_PAGE_NAME} (dist/<data>/ e db_config/).
-     Se il file era aperto in Excel: chiudilo ed esegui la voce 0D.
-  2. Carica i PDF nuovi/aggiornati in {folder}/{cfg.USER_DOCS_FOLDER}/... (vedi {cfg.MEMORY_PAGE_NAME}).
-  3. Copia il file Excel (anche con un nome nuovo) e {cfg.MEMORY_PAGE_NAME} in {folder}.
+PRIMO UTILIZZO
+  1. Voce 1  : compila i fogli «Funzioni AI» e «Requisiti» del file Excel nuovo.
+  2. Voce 0C : memoria del foglio CONFIG + {cfg.MEMORY_PAGE_NAME} + dati della pagina nel file Excel.
+  3. Voce 0W : crea {cfg.OPZIONE0_PAGE_NAME} (una sola volta).
+  4. Copia in {folder}: il file Excel, {cfg.MEMORY_PAGE_NAME}, {cfg.OPZIONE0_PAGE_NAME}; i PDF in {cfg.USER_DOCS_FOLDER}.
+
+AGGIORNAMENTO (la pagina NON va rigenerata)
+  1. Copia in locale il file Excel e aggiorna il foglio CONFIG (Codice / Rev).
+  2. Carica i PDF nuovi o aggiornati in {folder}/{cfg.USER_DOCS_FOLDER}/... (eliminati: toglili).
+  3. Voce 0  : OPZIONE 0 TOTAL, confronta il foglio CONFIG con {cfg.MEMORY_PAGE_NAME}, aggiorna
+               Funzioni e Requisiti SOLO dei documenti cambiati e riscrive la memoria.
+  4. Voce 0D : dati della pagina nel file Excel (solo le spiegazioni nuove usano l'AI).
+  5. Copia in {folder} il file Excel (anche con un nome nuovo) e {cfg.MEMORY_PAGE_NAME}.
      Se ci sono più file Excel la pagina chiede quale aprire.
+
+INTERRUZIONI
+  Le voci 0C / 0D salvano man mano le spiegazioni AI: se il prompt si chiude, rilancia la
+  stessa voce e riparte da dove era arrivata.
 
 APERTURA
   - Dalla cartella sincronizzata (doppio clic): la prima volta scegli la cartella {folder}
     («Visualizza file»); Edge e Chrome la ricordano.
-  - Da SharePoint nel browser: se l'anteprima non può leggere i file di SharePoint la pagina
-    chiede la cartella {folder} sincronizzata sul PC; i PDF si vedono con il visualizzatore
-    integrato.
+  - Da SharePoint nel browser: la pagina chiede la cartella {folder} sincronizzata sul PC;
+    i PDF si vedono con il visualizzatore integrato.
 """
 
 
@@ -1177,8 +1218,9 @@ APERTURA
 def step5(new_table: dict) -> None:
     step_header(5, "Chiusura: DB Flotte aggiornato e nuova memoria CONFIG", [
         f"Tutti gli step sono terminati con esito positivo: il file Excel {Path(cfg.EXCEL_PATH).name} "
-        "è aggiornato (la pagina web NON viene creata: usa la voce 0W).",
-        f"La memoria «{cfg.CONFIG_DB_TITLE}» letta allo STEP 0 diventa il nuovo riferimento.",
+        f"è aggiornato. Poi esegui la voce 0D (dati della pagina web nel file Excel).",
+        f"Il foglio CONFIG letto allo STEP 0 diventa il nuovo riferimento: memoria «{cfg.CONFIG_DB_TITLE}» "
+        f"e {cfg.MEMORY_PAGE_NAME}.",
     ])
     xs = pending_x()
     REPORT["x"] = len(xs)
@@ -1186,8 +1228,7 @@ def step5(new_table: dict) -> None:
         report_x(xs)
     config_db.save(new_table)
     done(f"Memoria «{cfg.CONFIG_DB_TITLE}» aggiornata: {cfg.CONFIG_DB_FILE}")
-    REPORT["memory"] = memory_page(new_table, progress=info)
-    REPORT["web"] = update_web_data(progress=info)
+    REPORT["memory"] = memory_page(new_table, progress=lambda m: info(str(m).strip()))
 
 
 # ---------------------------------------------------------------------------
@@ -1214,15 +1255,23 @@ def crea_db_config(progress=print) -> int:
     _console()
     banner("OPZIONE 0 CREA DB CONFIG",
            f"Legge il foglio CONFIG e salva la memoria «{cfg.CONFIG_DB_TITLE}» (Codice e Rev di ogni DOC ID "
-           "per configurazione). Il DB Flotte non viene modificato.")
+           f"per configurazione), crea {cfg.MEMORY_PAGE_NAME} e scrive nel file Excel i dati della pagina "
+           f"{cfg.OPZIONE0_PAGE_NAME} (foglio nascosto «{cfg.WEB_DATA_SHEET}»: i fogli CONFIG, Funzioni e "
+           "Requisiti non vengono modificati).")
     with History("OPZIONE 0 CREA DB CONFIG") as hist:
         try:
             say("")
+            progress("  [  0%] Memoria del foglio CONFIG…")
             table = config_db.create(progress)
-            memory_page(table, progress=progress)
-            update_web_data(progress=progress)
+            pages = memory_page(table, progress=progress)
+            ok = update_web_data(progress=progress)
+            yellow(f"  👉 Copia il file Excel e {cfg.MEMORY_PAGE_NAME} nella cartella sincronizzata "
+                   f"{_sync_folder()} (istruzioni: USER.md).")
+            if ok:
+                offer_copy([_excel(), *pages[:1]], progress)
         except KeyboardInterrupt:
-            yellow("\n  OPZIONE 0 CREA DB CONFIG interrotta: la memoria non è stata aggiornata.")
+            yellow("\n  OPZIONE 0 CREA DB CONFIG interrotta. Le spiegazioni AI già calcolate sono salvate:\n"
+                   "  rilancia la voce 0C (o 0D se la memoria è già stata salvata) e riparte da dove era arrivata.")
             return 130
         hist.ok = True
     say("")
@@ -1255,11 +1304,11 @@ def _summary(changes: list, hist: History) -> None:
     if hist.folder:
         say(f"  🗂  Storico DB     : {hist.folder}")
     say(f"  🧾 Memoria CONFIG : {cfg.CONFIG_DB_FILE}")
-    say(f"  🌐 Pagina web     : dati {'scritti' if REPORT.get('web') else 'NON scritti (usa la voce 0D)'} nel file Excel; "
-        f"{cfg.OPZIONE0_PAGE_NAME} non va rigenerata")
     if REPORT.get("memory"):
         say(f"  🧾 {cfg.MEMORY_PAGE_NAME}: {REPORT['memory'][0]}")
-    say(f"  👉 Copia il file Excel e {cfg.MEMORY_PAGE_NAME} nella cartella sincronizzata e carica i PDF in {cfg.USER_DOCS_FOLDER}")
+    yellow(f"  👉 Ora esegui la voce 0D: scrive nel file Excel i dati della pagina {cfg.OPZIONE0_PAGE_NAME}\n"
+           f"     (che non va rigenerata). Poi copia il file Excel e {cfg.MEMORY_PAGE_NAME}\n"
+           f"     nella cartella sincronizzata {_sync_folder()}.")
     if REPORT.get("x"):
         yellow(f"\n  ⚠ Ricorda: sostituisci le {REPORT['x']} «{txt_invalid()}» rosse con il nuovo numero di pagina.")
     say("═" * W)
@@ -1285,22 +1334,26 @@ def total() -> int:
     banner("OPZIONE 0 TOTAL",
            "Aggiornamento incrementale del DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG: "
            "STEP 0 memoria · STEP 1 pulizia · STEP 2 Rif. Pagina · STEP 3 CHECK · STEP 4 Funzioni AI e "
-           "Requisiti · STEP 5 chiusura. Aggiorna solo il file Excel (nessuna pagina web). "
+           "Requisiti · STEP 5 chiusura. Aggiorna solo il file Excel (poi la voce 0C). "
            "Le istruzioni per te sono scritte in GIALLO.")
     with History("OPZIONE 0 TOTAL") as hist:
         run_options.set_update_db(True)
         old_archive.begin("0", "OPZIONE 0 TOTAL", details={}, sheets=[cfg.SHEET_FUNZIONI, cfg.SHEET_REQUISITI])
         old_archive.set_update_db(True)
         try:
-            step_header(0, f"Memoria «{cfg.CONFIG_DB_TITLE}»", [
-                "Legge Codice e Rev di ogni DOC ID per configurazione dal foglio CONFIG (come la voce 0C) e "
+            step_header(0, f"Confronto del foglio CONFIG con {cfg.MEMORY_PAGE_NAME}", [
+                "Legge Codice e Rev di ogni DOC ID per configurazione dal foglio CONFIG aggiornato e "
                 "tiene la nuova memoria da parte: diventa il riferimento solo se l'opzione termina con successo.",
-                "La confronta con la memoria salvata: un documento è cambiato se Codice o Rev sono diversi.",
+                f"La confronta con la memoria dell'ultimo aggiornamento ({cfg.MEMORY_PAGE_NAME} / "
+                "config_db.json, la più recente): un documento è cambiato se Codice o Rev sono diversi. "
+                "Solo i documenti cambiati vengono rielaborati.",
             ])
-            old = config_db.load()
+            old, src = config_db.reference()
             new = config_db.build()
             n = sum(len(d["codes"]) for d in new["docs"])
             info(f"📖 Letti dal foglio CONFIG: {len(new['docs'])} DOC ID, {n} coppie Codice/Rev")
+            if src:
+                info(f"🧾 Memoria di riferimento: {src}")
             if old is None:
                 yellow("  ℹ Nessuna memoria precedente del foglio CONFIG: la creo ora come riferimento.\n"
                        "    Le prossime esecuzioni dell'OPZIONE 0 TOTAL aggiorneranno solo i documenti cambiati\n"
@@ -1354,20 +1407,16 @@ def web(open_page: bool = True, progress=print) -> int:
     from webapp import workbook as W
     xp = W.excel_path()           # EXCEL_PATH oppure il file Excel nella cartella del progetto
     banner(f"PAGINA WEB {cfg.OPZIONE0_PAGE_NAME}",
-           f"Crea la pagina (UNA SOLA VOLTA) e {cfg.MEMORY_PAGE_NAME}; scrive i dati della pagina nel file Excel "
-           f"({xp.name if xp else Path(cfg.EXCEL_PATH).name}, foglio nascosto «{cfg.WEB_DATA_SHEET}»). "
-           "Gli aggiornamenti successivi passano dal file Excel: la pagina non va rigenerata.")
-    if not xp:
-        yellow(f"  ✖ File Excel non trovato: {cfg.EXCEL_PATH} (né «DB Flotte*.xlsx» nella cartella del progetto)")
-        return 1
-    info(f"📊 File Excel: {xp}")
-    info("⏳ Creazione della pagina web (può richiedere qualche minuto)…")
+           "Crea SOLO la pagina (UNA SOLA VOLTA): non contiene dati, a ogni apertura legge il file Excel della "
+           f"sua cartella e i PDF di {cfg.USER_DOCS_FOLDER}. Gli aggiornamenti passano dal file Excel "
+           f"(voci 0 e 0C): la pagina non va rigenerata.")
+    if xp:
+        info(f"📊 File Excel: {xp}")
     page = export_web(progress)
     say("")
     done(f"Pagina web creata: {page}")
-    yellow(f"  👉 Copia {cfg.OPZIONE0_PAGE_NAME}, {cfg.MEMORY_PAGE_NAME} e il file Excel della cartella {page.parent}\n"
-           f"     nella cartella sincronizzata {_sync_folder()} (accanto a {cfg.USER_DOCS_FOLDER}). "
-           "Istruzioni: LEGGIMI.txt")
+    yellow(f"  👉 Copia {cfg.OPZIONE0_PAGE_NAME} nella cartella sincronizzata {_sync_folder()} "
+           f"(accanto al file Excel e a {cfg.USER_DOCS_FOLDER}). Istruzioni: USER.md")
     if open_page and page.is_file():
         import webbrowser
         info("🌐 Apertura nel browser…")
@@ -1381,14 +1430,34 @@ def web(open_page: bool = True, progress=print) -> int:
     return 0
 
 
+def memory_only() -> int:
+    """Voce 0M: crea solo MemoryDBFlotte1000.html dalla memoria salvata del foglio CONFIG."""
+    _console()
+    banner(f"PAGINA {cfg.MEMORY_PAGE_NAME}",
+           f"Ricrea la pagina (solo testo) con la memoria «{cfg.CONFIG_DB_TITLE}» salvata: il foglio CONFIG "
+           "dell'ultimo aggiornamento completato. Il file Excel non viene letto né modificato.")
+    table, _src = config_db.reference()
+    if table is None:
+        yellow("  ✖ Nessuna memoria del foglio CONFIG: esegui prima la voce 0C.")
+        return 1
+    pages = memory_page(table, progress=info)
+    if not pages:
+        return 1
+    yellow(f"  👉 Copia {cfg.MEMORY_PAGE_NAME} nella cartella sincronizzata {_sync_folder()}.")
+    return 0
+
+
 def web_data_only() -> int:
-    """Voce 0D: scrive nel file Excel i dati della pagina e aggiorna MemoryDBFlotte1000.html."""
+    """Voce 0D: scrive nel file Excel solo i dati della pagina DBFlotte1000.html."""
     _console()
     banner("OPZIONE 0D DATI PAGINA WEB",
-           f"Scrive nel file Excel i dati di {cfg.OPZIONE0_PAGE_NAME} (foglio nascosto «{cfg.WEB_DATA_SHEET}») "
-           f"e aggiorna {cfg.MEMORY_PAGE_NAME}. Poi copia il file Excel nella cartella sincronizzata.")
-    memory_page(progress=info)
-    return 0 if update_web_data(progress=info) else 1
+           f"Scrive nel file Excel i dati di {cfg.OPZIONE0_PAGE_NAME} (foglio nascosto «{cfg.WEB_DATA_SHEET}»), "
+           "come al termine della voce 0C. Le spiegazioni AI già calcolate sono riusate: se interrotta, "
+           "rilanciala e riparte da dove era arrivata. Poi copia il file Excel nella cartella sincronizzata.")
+    if not update_web_data(progress=info):
+        return 1
+    offer_copy([_excel()], info)
+    return 0
 
 
 def main() -> int:
@@ -1404,11 +1473,15 @@ def main() -> int:
     ap.add_argument("--crea-db-config", action="store_true",
                     help="solo la memoria del foglio CONFIG (OPZIONE 0 CREA DB CONFIG)")
     ap.add_argument("--web", action="store_true",
-                    help=f"crea solo la pagina dist/<data>/{cfg.OPZIONE0_PAGE_NAME} dal file Excel (AVVIA_WEB.bat)")
+                    help=f"crea solo la pagina dist/<data>/{cfg.OPZIONE0_PAGE_NAME} (voce 0W, AVVIA_WEB.bat)")
     ap.add_argument("--no-open", action="store_true", help="con --web: non aprire la pagina nel browser")
     ap.add_argument("--web-data", action="store_true",
-                    help=f"solo i dati di {cfg.OPZIONE0_PAGE_NAME} nel file Excel e {cfg.MEMORY_PAGE_NAME} (voce 0D)")
+                    help=f"solo i dati di {cfg.OPZIONE0_PAGE_NAME} nel file Excel (voce 0D)")
+    ap.add_argument("--memory", action="store_true",
+                    help=f"solo {cfg.MEMORY_PAGE_NAME} dalla memoria salvata (voce 0M)")
     a = ap.parse_args()
+    if a.memory:
+        return memory_only()
     if a.web_data:
         return web_data_only()
     if a.web:

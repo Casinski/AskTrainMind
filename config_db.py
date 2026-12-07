@@ -182,6 +182,55 @@ def load(path: Path | None = None) -> dict | None:
         return None
 
 
+MEMORY_JSON_ID = "atm-config-memory"
+
+
+def load_html(path: Path) -> dict | None:
+    """Memoria contenuta in MemoryDBFlotte1000.html (blocco <script id="atm-config-memory">)."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r'<script[^>]*\bid="' + MEMORY_JSON_ID + r'"[^>]*>(.*?)</script>', text, re.S)
+    if not m:
+        return None
+    try:
+        table = json.loads(m.group(1))
+    except ValueError:
+        return None
+    return table if isinstance(table, dict) and isinstance(table.get("docs"), list) else None
+
+
+def memory_candidates() -> list[Path]:
+    """Dove può trovarsi la memoria: db_config/ (JSON e pagina) e cartelle del file Excel / sincronizzata."""
+    name = getattr(cfg, "MEMORY_PAGE_NAME", "MemoryDBFlotte1000.html")
+    folders = [Path(cfg.CONFIG_DB_FILE).parent, Path(cfg.EXCEL_PATH).parent]
+    try:
+        folders.append(Path(cfg.ONEDRIVE_DOCS_ROOT).parent)
+    except Exception:
+        pass
+    out = [Path(cfg.CONFIG_DB_FILE)]
+    for f in folders:
+        p = f / name
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def reference() -> tuple[dict | None, Path | None]:
+    """
+    Memoria del foglio CONFIG con cui confrontare quello aggiornato: la più
+    recente (campo "created") fra config_db.json e le copie di
+    MemoryDBFlotte1000.html. (None, None) se non esiste ancora.
+    """
+    best, src = None, None
+    for p in memory_candidates():
+        t = load(p) if p.suffix.lower() == ".json" else load_html(p)
+        if t and (best is None or str(t.get("created", "")) > str(best.get("created", ""))):
+            best, src = t, p
+    return best, src
+
+
 def save(table: dict, path: Path | None = None) -> Path:
     """Salva la memoria; quella sostituita diventa CONFIG_DB_PREV_FILE."""
     p = Path(path or cfg.CONFIG_DB_FILE)

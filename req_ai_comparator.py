@@ -44,7 +44,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import threading
 from difflib import SequenceMatcher
 from typing import Optional
 
@@ -72,7 +74,10 @@ def load_cache() -> None:
             for k, v in raw.items():
                 if "«" in (v[1] or ""):
                     continue      # vecchio formato che citava le parole: si rigenera
-                _cache[tuple(k.split("||"))] = (bool(v[0]), v[1])
+                key = tuple(k.split("||"))
+                if len(key) != 4:
+                    continue      # vecchio formato senza impronta del testo: si rigenera
+                _cache[key] = (bool(v[0]), v[1])
             log.info(f"  [ReqAI] Cache caricata: {len(_cache)} confronti")
     except Exception as exc:
         log.warning(f"  [ReqAI] Cache non leggibile: {exc}")
@@ -408,8 +413,10 @@ SAME_MEANING_TXT = ("Nessuna differenza di contenuto: i due testi esprimono la s
                     "prescrizione e differiscono solo nella forma (ortografia, "
                     "sillabazione, punteggiatura o riformulazione).")
 
-_concept_cache: dict[str, str] = {}
+_concept_cache: dict = {}          # chiave esatta -> testo; "t:<testi>" -> [nome a, nome b, testo]
 _concept_loaded = False
+_concept_new = 0
+_concept_lock = threading.Lock()
 _ai_down = False
 _CONCEPT_FILE = _CACHE_FILE.with_name("req_concept_cache.json")
 
@@ -442,23 +449,30 @@ _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
 def _load_concepts() -> None:
     global _concept_loaded
-    if _concept_loaded:
-        return
-    _concept_loaded = True
-    try:
-        if _CONCEPT_FILE.exists():
-            _concept_cache.update(_json.loads(_CONCEPT_FILE.read_text(encoding="utf-8")))
-    except Exception as exc:
-        log.warning(f"  [ReqAI] Cache differenze concettuali non leggibile: {exc}")
+    with _concept_lock:
+        if _concept_loaded:
+            return
+        _concept_loaded = True
+        try:
+            if _CONCEPT_FILE.exists():
+                _concept_cache.update(_json.loads(_CONCEPT_FILE.read_text(encoding="utf-8")))
+        except Exception as exc:
+            log.warning(f"  [ReqAI] Cache differenze concettuali non leggibile: {exc}")
 
 
 def save_concepts() -> None:
     """Salva le spiegazioni concettuali generate (riusate da Excel ed export)."""
-    if not _concept_cache:
-        return
+    global _concept_new
+    with _concept_lock:
+        if not _concept_cache:
+            return
+        text = _json.dumps(_concept_cache, ensure_ascii=False)
+        _concept_new = 0
     try:
         _CONCEPT_FILE.parent.mkdir(parents=True, exist_ok=True)
-        _CONCEPT_FILE.write_text(_json.dumps(_concept_cache, ensure_ascii=False), encoding="utf-8")
+        tmp = _CONCEPT_FILE.with_name(_CONCEPT_FILE.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, _CONCEPT_FILE)
     except Exception as exc:
         log.warning(f"  [ReqAI] Cache differenze concettuali non salvabile: {exc}")
 
@@ -586,6 +600,91 @@ def _concept_ai(a_txt: str, a_name: str, b_txt: str, b_name: str) -> Optional[st
     return diff
 
 
+def _concept_keys(a_txt: str, a_name: str, b_txt: str, b_name: str) -> tuple[str, str]:
+    """(chiave esatta testi+nomi, chiave dei soli testi "t:..." per riusare la spiegazione con altri nomi)."""
+    import hashlib
+    a, b = _norm_desc(a_txt), _norm_desc(b_txt)
+    key = hashlib.sha1("\x1f".join((a, a_name, b, b_name)).encode("utf-8")).hexdigest()
+    return key, "t:" + hashlib.sha1(f"{a}\x1f{b}".encode("utf-8")).hexdigest()
+
+
+def _rename(text: str, old_a: str, new_a: str, old_b: str, new_b: str) -> str:
+    """Spiegazione calcolata per altre configurazioni: sostituisce i nomi (il più lungo per primo)."""
+    if (old_a, old_b) == (new_a, new_b):
+        return text
+    marks = (("\x00A\x00", old_a, new_a), ("\x00B\x00", old_b, new_b))
+    for mark, old, _new in sorted(marks, key=lambda m: -len(m[1])):
+        if old:
+            text = text.replace(old, mark)
+    for mark, _old, new in marks:
+        text = text.replace(mark, new)
+    return text
+
+
+def concept_cached(a_txt: str, a_name: str, b_txt: str, b_name: str) -> Optional[str]:
+    """Spiegazione già disponibile (cache, anche calcolata con altri nomi di configurazione); None se manca."""
+    if not _norm_desc(a_txt) or not _norm_desc(b_txt):
+        return ""
+    if same_text(a_txt, b_txt):
+        return SAME_MEANING_TXT
+    _load_concepts()
+    key, tkey = _concept_keys(a_txt, a_name, b_txt, b_name)
+    with _concept_lock:
+        out = _concept_cache.get(key)
+        if out is not None:
+            _concept_cache.setdefault(tkey, [a_name, b_name, out])
+            return out
+        t = _concept_cache.get(tkey)
+    if isinstance(t, list) and len(t) == 3:
+        return _rename(t[2], t[0], a_name, t[1], b_name)
+    return None
+
+
+def _concept_store(a_txt: str, a_name: str, b_txt: str, b_name: str, out: str) -> None:
+    global _concept_new
+    key, tkey = _concept_keys(a_txt, a_name, b_txt, b_name)
+    with _concept_lock:
+        _concept_cache[key] = out
+        _concept_cache[tkey] = [a_name, b_name, out]
+        _concept_new += 1
+
+
+def seed_concept_from_cell(a_txt: str, a_name: str, b_txt: str, b_name: str, cell: str) -> None:
+    """
+    Riusa la spiegazione già scritta nel foglio Requisiti dalle opzioni 1/0
+    («Differenze nel testo del requisito: ...», calcolata con concept_diff fra
+    a e b): la pagina non la richiede di nuovo all'AI. Spiegazioni troncate
+    nel foglio («[…]») non vengono riusate.
+    """
+    i = (cell or "").find(CONCEPT_HEADER + ":")
+    if i < 0 or not _norm_desc(a_txt) or not _norm_desc(b_txt) or same_text(a_txt, b_txt):
+        return
+    out = cell[i + len(CONCEPT_HEADER) + 1:]
+    out = re.split(r"\n\s*\n|\n\s*Description:|\n[—\-]{5,}", out, 1)[0].strip()
+    if not out or out.endswith("[…]") or len(out) < 20:
+        return
+    _load_concepts()
+    tkey = _concept_keys(a_txt, a_name, b_txt, b_name)[1]
+    with _concept_lock:
+        _concept_cache.setdefault(tkey, [a_name, b_name, out])
+
+
+# Coppie di testi senza spiegazione in cache, raccolte durante un calcolo
+# senza AI (begin_collect) e calcolate poi in parallelo (prefetch_concepts).
+_collect: Optional[dict] = None
+
+
+def begin_collect() -> None:
+    global _collect
+    _collect = {}
+
+
+def end_collect() -> list[tuple[str, str, str, str]]:
+    global _collect
+    out, _collect = list((_collect or {}).values()), None
+    return out
+
+
 def concept_diff(a_txt: str, a_name: str, b_txt: str, b_name: str, use_ai: bool = True) -> str:
     """
     Differenze CONCETTUALI fra la Description di riferimento (a) e quella di
@@ -594,26 +693,76 @@ def concept_diff(a_txt: str, a_name: str, b_txt: str, b_name: str, use_ai: bool 
 
     use_ai=False → solo cache e spiegazione di riserva (nessuna attesa).
     """
-    if not _norm_desc(a_txt) or not _norm_desc(b_txt):
-        return ""
-    if same_text(a_txt, b_txt):
-        return SAME_MEANING_TXT
-    _load_concepts()
-    import hashlib
-    key = hashlib.sha1("\x1f".join((_norm_desc(a_txt), a_name, _norm_desc(b_txt), b_name))
-                       .encode("utf-8")).hexdigest()
-    if key in _concept_cache:
-        return _concept_cache[key]
+    out = concept_cached(a_txt, a_name, b_txt, b_name)
+    if out is not None:
+        return out
+    if _collect is not None:
+        _collect.setdefault(_concept_keys(a_txt, a_name, b_txt, b_name)[1], (a_txt, a_name, b_txt, b_name))
     out = _concept_ai(a_txt, a_name, b_txt, b_name) if use_ai else None
     if out is None:
         return concept_fallback(a_txt, a_name, b_txt, b_name)
-    _concept_cache[key] = out
+    _concept_store(a_txt, a_name, b_txt, b_name, out)
     return out
+
+
+def prefetch_concepts(pairs: list[tuple[str, str, str, str]], progress=print,
+                      base: float = 0.0, span: float = 100.0) -> int:
+    """
+    Calcola con l'AI, in parallelo (LLM_PARALLEL_WORKERS), le spiegazioni
+    mancanti e le salva su disco man mano: un'interruzione (Ctrl+C o finestra
+    chiusa) non perde quelle già calcolate e la successiva esecuzione riparte
+    dalle mancanti. Ritorna il numero di spiegazioni calcolate.
+    """
+    import time as _time
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from progress import Progress
+    todo = [p for p in pairs if concept_cached(*p) is None]
+    if not todo or not getattr(cfg, "REQ_CONCEPT_DIFF_AI", True):
+        return 0
+    workers = max(1, int(getattr(cfg, "LLM_PARALLEL_WORKERS", 3)))
+    bar = Progress(len(todo), "Spiegazioni AI delle differenze fra i requisiti", progress,
+                   min_interval=5.0, base=base, span=span)
+    progress(f"  🤖 {len(todo)} spiegazioni da calcolare con l'AI ({workers} in parallelo; quelle già "
+             "calcolate sono in cache). Interrompibile: alla ripresa si riparte dalle mancanti.")
+    bar.update(0, force=True)
+
+    def one(p):
+        out = _concept_ai(*p)
+        if out is not None:
+            _concept_store(*p, out)
+        return out is not None
+
+    done, last_save = 0, _time.time()
+    ex = ThreadPoolExecutor(max_workers=min(workers, len(todo)))
+    try:
+        futs = [ex.submit(one, p) for p in todo]
+        for f in as_completed(futs):
+            try:
+                done += bool(f.result())
+            except Exception as exc:
+                log.debug(f"  [ReqAI] spiegazione non calcolata: {exc}")
+            bar.advance()
+            if _concept_new and (_concept_new >= 5 or _time.time() - last_save > 30):
+                save_concepts()
+                last_save = _time.time()
+            if _ai_down:
+                progress("  ⚠️ AI non raggiungibile: le spiegazioni mancanti usano la versione rapida senza AI.")
+                break
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+        save_concepts()
+    bar.finish()
+    return done
 
 
 # ---------------------------------------------------------------------------
 # API principale
 # ---------------------------------------------------------------------------
+
+def _text_fp(a: str, b: str) -> str:
+    import hashlib
+    return hashlib.sha1(f"{a}\x1f{b}".encode("utf-8")).hexdigest()[:16]
+
 
 def compare(req_id: str, base_req, other_name: str, other_req) -> tuple[bool, str]:
     """
@@ -685,14 +834,16 @@ def compare(req_id: str, base_req, other_name: str, other_req) -> tuple[bool, st
             testo = testo[:limite].rsplit(" ", 1)[0] + " […]"
         log.info(f"  [ReqAI] {req_id}: sim={sim:.2f} → DIFF")
         out = (False, testo)
-        _cache[(req_id.lower(), base_name, other_name)] = out
+        _cache[(req_id.lower(), base_name, other_name, _text_fp(d_base, d_other))] = out
         return out
 
     # ── Cache ────────────────────────────────────────────────────────────
     # La chiave include ENTRAMBE le configurazioni: lo stesso ID puo'
     # essere confrontato con basi diverse (caso 1 con VZI_Base, caso 3 con
     # una configurazione qualsiasi) e gli esiti non sono intercambiabili.
-    key = (req_id.lower(), base_name, other_name)
+    # L'impronta dei due testi fa rianalizzare un requisito il cui documento
+    # e' stato aggiornato (stesso ID, testo diverso).
+    key = (req_id.lower(), base_name, other_name, _text_fp(d_base, d_other))
     if key in _cache:
         return _cache[key]
 

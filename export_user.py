@@ -156,7 +156,7 @@ def build_data(progress=print, out: Path | None = None, mode: str | None = None,
     xp = Path(xp) if xp else W.excel_path()
     if not xp:
         raise FileNotFoundError(f"File Excel non trovato: {cfg.EXCEL_PATH}")
-    progress(f"  Lettura di {xp.name}…")
+    progress(f"  [  0%] Lettura di {xp.name}…")
     snap = W.load_snapshot(xp)
     model = snap.model
     D.FILES.build_async()
@@ -193,11 +193,27 @@ def build_data(progress=print, out: Path | None = None, mode: str | None = None,
         files.setdefault(key, rel)
         spurls.setdefault(key, url)
         return key
-    progress("  Preparazione di Esplora (funzioni, requisiti, documenti)…")
+    import req_ai_comparator as reqai
+    # Differenze fra i testi dei requisiti: prima si raccolgono le spiegazioni che
+    # mancano in cache (nessuna attesa), poi l'AI le calcola in parallelo salvandole
+    # man mano (interrompibile: alla ripresa si riparte dalle mancanti).
+    progress("  [  5%] Ricerca delle differenze fra i requisiti ancora da spiegare…")
+    reqai.begin_collect()
+    try:
+        for fid in sorted(model["functions"]):
+            explorer.function_detail(model, fid, None, ai=False)
+    finally:
+        pairs = reqai.end_collect()
+    reqai.save_concepts()
+    if pairs:
+        reqai.prefetch_concepts(pairs, progress, base=8, span=72)
+    else:
+        progress("  [  8%] Differenze fra i requisiti: tutte già spiegate (cache), nessuna attesa AI.")
+    progress("  [ 80%] Preparazione di Esplora (funzioni, requisiti, documenti)…")
     tree = explorer.tree(model, snap.key)
     details, files, copied, spurls = {}, {}, {}, {}
     for fid in sorted(model["functions"]):
-        d = explorer.function_detail(model, fid, None, ai=True)
+        d = explorer.function_detail(model, fid, None, ai=False)
         if not d:
             continue
         d.pop("rnm", None)
@@ -227,12 +243,11 @@ def build_data(progress=print, out: Path | None = None, mode: str | None = None,
     for f in tree["funcs"].values():
         f.pop("rnm", None)
     try:
-        import req_ai_comparator as reqai
         reqai.save_concepts()
     except Exception:
         log.exception("cache differenze concettuali")
 
-    progress("  Indice del testo dei documenti (Chiedi legge i PDF)…")
+    progress("  [ 82%] Indice del testo dei documenti (Chiedi legge i PDF)…")
     import docsearch
 
     def file_of(r):
@@ -285,7 +300,7 @@ def build_data(progress=print, out: Path | None = None, mode: str | None = None,
     if mode == "local":
         _finish_docs(out, copied)
 
-    progress("  Conoscenza dell'AI…")
+    progress("  [ 96%] Conoscenza dell'AI…")
     kn = knowledge.export_snapshot()
     for t in kn["terms"]:
         try:

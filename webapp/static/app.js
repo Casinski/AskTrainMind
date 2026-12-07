@@ -721,7 +721,9 @@ async function boot() {
   await loadGlossary();
   // ogni apertura riparte da Esplora ① (scelta della configurazione); in sviluppo resta la vista dell'URL
   const v = DS.static ? "explore" : start;
-  if (DS.static && location.hash !== "#explore") history.replaceState(null, "", "#explore");
+  if (DS.static && location.hash !== "#explore" && !inPreview()) {
+    try { history.replaceState(null, "", "#explore"); } catch (e) { /* anteprime SharePoint / iframe */ }
+  }
   showView(["explore", "ask", "guide"].includes(v) ? v : "explore");
 }
 // errori di avvio (es. API del browser bloccate da un'anteprima web) non devono fermare la pagina
