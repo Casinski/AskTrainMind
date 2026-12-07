@@ -12,8 +12,8 @@ solo nella cartella docs/ del programma = da caricare, mancante). Il pulsante
 «Verifica la cartella» della pagina ricontrolla i file in qualsiasi momento,
 dopo aver caricato i PDF (sceglie la cartella DB_ETR1000 sincronizzata).
 
-Si crea con la memoria (voci 0C, STEP 5 della voce 0) e con la voce 0W,
-in dist/<AAAA-MM-GG>/ accanto a DBFlotte1000.html e in db_config/.
+Si crea con la voce 0C (insieme alla memoria) oppure da sola con la voce 0M,
+in dist/<AAAA-MM-GG>/ e in db_config/.
 """
 from __future__ import annotations
 

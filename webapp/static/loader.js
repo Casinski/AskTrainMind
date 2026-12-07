@@ -2,7 +2,7 @@
    La pagina non contiene i dati: all'apertura legge il file Excel del DB Flotte che sta nella
    sua stessa cartella (DB_ETR1000) e i PDF della cartella DOC_FLOTTE accanto.
    I dati sono nel foglio nascosto «_ATM_WEB» del file Excel (scritto dal programma con le
-   voci 0, 0D, 1…, vedi web_data.py); la pagina:
+   voci 0C / 0D, vedi web_data.py e USER.md); la pagina:
      • ottiene il file Excel: cartella scelta dall'utente (ricordata per le aperture successive),
        file Excel scelto o trascinato, oppure SharePoint (pagina aperta dal sito, stessa origine);
      • se nella cartella ci sono più file Excel chiede quale usare;
@@ -620,7 +620,7 @@ async function run(src) {
   }
 }
 function noDataHelp() {
-  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>0D</b>, oppure al termine delle voci 0 e 1). Poi copia il file Excel aggiornato in questa cartella.</div>`;
+  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>0C</b>, dopo la voce 1 o la voce 0; oppure voce <b>0D</b>). Poi copia il file Excel aggiornato in questa cartella.</div>`;
 }
 
 async function start(res, src) {
@@ -660,7 +660,7 @@ async function start(res, src) {
   }
   if (res.changed.length) {
     notes.push(`⚠️ Il file <b>${esc(res.name)}</b> è stato modificato (fogli ${res.changed.map(s => "<b>" + esc(s) + "</b>").join(", ")}) dopo l'ultimo aggiornamento dei dati della pagina
-      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>0D</b> (o 0 / 1) del programma sul file e ricopialo qui.`);
+      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>0C</b> (o 0D) del programma sul file e ricopialo qui.`);
   }
   // meta: file effettivamente letto
   const m = S.meta;

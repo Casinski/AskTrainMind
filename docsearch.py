@@ -166,44 +166,120 @@ def query_terms(q: str, extra: Iterable[tuple[str, list[str]]] = ()) -> tuple[li
 # Indice
 # ---------------------------------------------------------------------------
 
-def _page_texts(path: str, cache: dict) -> list[str]:
-    if path not in cache:
-        try:
-            import fitz
-            with fitz.open(path) as d:
-                cache[path] = [p.get_text() for p in d]
-        except Exception as exc:
-            log.warning("PDF non leggibile %s: %s", path, exc)
-            cache[path] = []
-    return cache[path]
+class PdfText:
+    """
+    Testo dei PDF per l'indice, letto una sola volta per file e salvato su disco
+    (HISTORY_DIR/pdf_text_cache, un file per PDF). La chiave contiene dimensione e
+    data di modifica: un PDF aggiornato (stesso nome, contenuto nuovo) viene riletto.
+    """
 
+    def __init__(self):
+        import config as cfg
+        from pathlib import Path
+        self.dir = Path(getattr(cfg, "HISTORY_DIR", Path.home() / "AppData" / "Local" / "FunzioniAI")) / "pdf_text_cache"
+        self.mem: dict[str, dict] = {}
+        self.docs: dict = {}
+        self.dirty: set[str] = set()
 
-def _blocks(path: str, page: int, cache: dict) -> list[str]:
-    key = (path, page)
-    if key not in cache:
-        out = []
+    @staticmethod
+    def _stamp(path: str) -> str:
+        import os
         try:
+            st = os.stat(path)
+            return f"{st.st_size}:{st.st_mtime_ns}"
+        except OSError:
+            return ""
+
+    def _file(self, path: str):
+        import hashlib
+        return self.dir / (hashlib.sha1(path.lower().encode("utf-8")).hexdigest() + ".json.gz")
+
+    def _entry(self, path: str) -> dict:
+        e = self.mem.get(path)
+        if e is None:
+            import gzip
+            import json
+            k = self._stamp(path)
+            try:
+                with gzip.open(self._file(path), "rt", encoding="utf-8") as fh:
+                    e = json.load(fh)
+                if e.get("k") != k or e.get("path") != path:
+                    e = None
+            except Exception:
+                e = None
+            e = e or {"path": path, "k": k, "pages": None, "blocks": {}}
+            self.mem[path] = e
+        return e
+
+    def _doc(self, path: str):
+        if path not in self.docs:
             import fitz
-            with fitz.open(path) as d:
+            self.docs[path] = fitz.open(path)
+        return self.docs[path]
+
+    def pages(self, path: str) -> list[str]:
+        e = self._entry(path)
+        if e["pages"] is None:
+            try:
+                e["pages"] = [p.get_text() for p in self._doc(path)]
+            except Exception as exc:
+                log.warning("PDF non leggibile %s: %s", path, exc)
+                e["pages"] = []
+            self.dirty.add(path)
+        return e["pages"]
+
+    def blocks(self, path: str, page: int) -> list[str]:
+        e = self._entry(path)
+        key = str(page)
+        if key not in e["blocks"]:
+            out = []
+            try:
+                d = self._doc(path)
                 if 1 <= page <= len(d):
                     for b in d[page - 1].get_text("blocks"):
                         t = " ".join(str(b[4]).split())
                         if t:
                             out.append(t)
+            except Exception as exc:
+                log.warning("PDF non leggibile %s: %s", path, exc)
+            e["blocks"][key] = out
+            self.dirty.add(path)
+        return e["blocks"][key]
+
+    def close(self) -> None:
+        """Chiude i PDF aperti e salva su disco il testo letto in questa esecuzione."""
+        for d in self.docs.values():
+            try:
+                d.close()
+            except Exception:
+                pass
+        self.docs.clear()
+        if not self.dirty:
+            return
+        import gzip
+        import json
+        import os
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            for path in self.dirty:
+                f = self._file(path)
+                tmp = f.with_name(f.name + ".tmp")
+                with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=3) as fh:
+                    json.dump(self.mem[path], fh, ensure_ascii=False)
+                os.replace(tmp, f)
         except Exception as exc:
-            log.warning("PDF non leggibile %s: %s", path, exc)
-        cache[key] = out
-    return cache[key]
+            log.warning("Cache del testo dei PDF non salvata: %s", exc)
+        self.dirty.clear()
 
 
-def _req_page(rid: str, r: dict, path: str, pages_cache: dict, memo: dict) -> int:
+def _req_page(rid: str, r: dict, path: str, pdf: PdfText, memo: dict) -> int:
     """Pagina del PDF in cui compare l'ID del requisito (vicino alle pagine della funzione)."""
     page = r.get("first") or r.get("page") or 0
     if not path:
         return page
     key = (path, rid, r.get("first"), r.get("last"))
     if key not in memo:
-        pts = _page_texts(path, pages_cache)
+        pts = pdf.pages(path)
         lo, hi = max(1, (r.get("first") or 1) - 1), min(len(pts), (r.get("last") or r.get("first") or 1) + 2)
         needle = rid.split(".")[-1]
         cand = [p for p in range(lo, hi + 1) if rid in pts[p - 1].replace("\n", "")]
@@ -217,6 +293,15 @@ def _req_page(rid: str, r: dict, path: str, pages_cache: dict, memo: dict) -> in
 
 def build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str, str]],
                 progress: Callable[[str], None] = lambda m: None, prose: bool = True) -> dict:
+    pdf = PdfText()
+    try:
+        return _build_index(model, details, file_of, progress, prose, pdf)
+    finally:
+        pdf.close()
+
+
+def _build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str, str]],
+                 progress: Callable[[str], None], prose: bool, pdf: PdfText) -> dict:
     """
     details:  {fid: explorer.function_detail(model, fid, None)}
     file_of:  ref (qa.doc_ref) → (percorso PDF locale o "", id file per i link)
@@ -227,8 +312,6 @@ def build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str,
     docs: list[list] = []
     doc_ix: dict[tuple, int] = {}
     items: list[list] = []
-    pages_cache: dict = {}
-    blocks_cache: dict = {}
     seen_par: set = set()
     page_memo: dict = {}
     configs = model["configs"]
@@ -271,7 +354,7 @@ def build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str,
                 for c in sorted(cs, key=configs.index):
                     if c in refs:
                         r, path, fileid = refs[c]
-                        where.append((0 if path else 1, c, dix(r, fileid), _req_page(rq["id"], r, path, pages_cache, page_memo)))
+                        where.append((0 if path else 1, c, dix(r, fileid), _req_page(rq["id"], r, path, pdf, page_memo)))
                 where.sort(key=lambda w: w[0])
                 d, page = (where[0][2], where[0][3]) if where else (-1, 0)
                 alt = [[c, wd, wp] for _o, c, wd, wp in where if (wd, wp) != (d, page)]
@@ -286,7 +369,7 @@ def build_index(model: dict, details: dict, file_of: Callable[[dict], tuple[str,
             for p in range(r["first"], (r.get("last") or r["first"]) + 1):
                 done_pages.setdefault((path, p, fileid, r.get("doc", ""), r.get("code", "")), []).append(c)
         for (path, p, fileid, docname, code), cs in done_pages.items():
-            for t in _blocks(path, p, blocks_cache):
+            for t in pdf.blocks(path, p):
                 if len(t) < 40 or len(t.split()) < 7 or ID_RX.search(t) or t.lower().startswith(("description", "derived", "type ", "sil")):
                     continue
                 key = (path, t[:120])

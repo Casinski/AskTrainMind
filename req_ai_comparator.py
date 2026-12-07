@@ -72,7 +72,10 @@ def load_cache() -> None:
             for k, v in raw.items():
                 if "«" in (v[1] or ""):
                     continue      # vecchio formato che citava le parole: si rigenera
-                _cache[tuple(k.split("||"))] = (bool(v[0]), v[1])
+                key = tuple(k.split("||"))
+                if len(key) != 4:
+                    continue      # vecchio formato senza impronta del testo: si rigenera
+                _cache[key] = (bool(v[0]), v[1])
             log.info(f"  [ReqAI] Cache caricata: {len(_cache)} confronti")
     except Exception as exc:
         log.warning(f"  [ReqAI] Cache non leggibile: {exc}")
@@ -615,6 +618,11 @@ def concept_diff(a_txt: str, a_name: str, b_txt: str, b_name: str, use_ai: bool 
 # API principale
 # ---------------------------------------------------------------------------
 
+def _text_fp(a: str, b: str) -> str:
+    import hashlib
+    return hashlib.sha1(f"{a}\x1f{b}".encode("utf-8")).hexdigest()[:16]
+
+
 def compare(req_id: str, base_req, other_name: str, other_req) -> tuple[bool, str]:
     """
     Confronta il requisito della configurazione di riferimento con quello
@@ -685,14 +693,16 @@ def compare(req_id: str, base_req, other_name: str, other_req) -> tuple[bool, st
             testo = testo[:limite].rsplit(" ", 1)[0] + " […]"
         log.info(f"  [ReqAI] {req_id}: sim={sim:.2f} → DIFF")
         out = (False, testo)
-        _cache[(req_id.lower(), base_name, other_name)] = out
+        _cache[(req_id.lower(), base_name, other_name, _text_fp(d_base, d_other))] = out
         return out
 
     # ── Cache ────────────────────────────────────────────────────────────
     # La chiave include ENTRAMBE le configurazioni: lo stesso ID puo'
     # essere confrontato con basi diverse (caso 1 con VZI_Base, caso 3 con
     # una configurazione qualsiasi) e gli esiti non sono intercambiabili.
-    key = (req_id.lower(), base_name, other_name)
+    # L'impronta dei due testi fa rianalizzare un requisito il cui documento
+    # e' stato aggiornato (stesso ID, testo diverso).
+    key = (req_id.lower(), base_name, other_name, _text_fp(d_base, d_other))
     if key in _cache:
         return _cache[key]
 

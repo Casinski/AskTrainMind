@@ -143,6 +143,85 @@ def check_ollama() -> bool:
 _prompt_cache: dict[str, str] = {}          # ← NUOVO
 
 
+class _DiskCache:
+    """
+    Risposte del modello salvate su disco (HISTORY_DIR/llm_prompt_cache.json)
+    fra un'esecuzione e l'altra: la chiave è l'impronta di modello, finestra di
+    contesto, budget e TESTO COMPLETO del prompt. Con temperature=0 la risposta
+    a uno stesso prompt è la stessa, quindi rielaborare un documento invariato
+    non richiede nessuna richiesta POST a Ollama; un documento aggiornato cambia
+    il prompt e viene rianalizzato. Disattivabile con LLM_DISK_CACHE = False;
+    per ripartire da zero basta cancellare il file.
+    """
+
+    def __init__(self):
+        import threading
+        from pathlib import Path
+        self.file = Path(getattr(cfg, "HISTORY_DIR", Path.home() / "AppData" / "Local" / "FunzioniAI")) \
+            / "llm_prompt_cache.json"
+        self.lock = threading.Lock()
+        self.data: dict | None = None
+        self.new = 0
+
+    def _load(self) -> dict:
+        if self.data is None:
+            import json
+            try:
+                self.data = json.loads(self.file.read_text(encoding="utf-8"))
+                if not isinstance(self.data, dict):
+                    self.data = {}
+            except Exception:
+                self.data = {}
+            import atexit
+            atexit.register(self.save)
+        return self.data
+
+    def get(self, key: str) -> str | None:
+        if not getattr(cfg, "LLM_DISK_CACHE", True):
+            return None
+        with self.lock:
+            v = self._load().get(key)
+        return v[1] if isinstance(v, list) and len(v) == 2 else None
+
+    def put(self, key: str, out: str) -> None:
+        if not getattr(cfg, "LLM_DISK_CACHE", True):
+            return
+        import time
+        with self.lock:
+            self._load()[key] = [int(time.time()), out]
+            self.new += 1
+            flush = self.new >= 20          # salvataggio progressivo: un'interruzione non perde le risposte
+        if flush:
+            self.save()
+
+    def save(self) -> None:
+        import json
+        import os
+        with self.lock:
+            if not self.data or not self.new:
+                return
+            keep = int(getattr(cfg, "LLM_DISK_CACHE_MAX", 30000))
+            if len(self.data) > keep:      # si tengono le risposte più recenti
+                for k, _v in sorted(self.data.items(), key=lambda kv: kv[1][0])[:len(self.data) - keep]:
+                    del self.data[k]
+            try:
+                self.file.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.file.with_name(self.file.name + ".tmp")
+                tmp.write_text(json.dumps(self.data, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, self.file)
+                self.new = 0
+            except Exception as exc:
+                log.warning(f"  Cache delle risposte AI non salvata: {exc}")
+
+
+_disk_cache = _DiskCache()
+
+
+def save_prompt_cache() -> None:
+    """Salva su disco le risposte del modello ottenute in questa esecuzione."""
+    _disk_cache.save()
+
+
 def _call_ollama(prompt: str, as_json: bool = True,
                  num_predict: int | None = None) -> str:
     """
@@ -169,10 +248,15 @@ def _call_ollama(prompt: str, as_json: bool = True,
     except Exception:
         pass
     ck = hashlib.sha1(
+        f"{cfg.OLLAMA_MODEL}|{getattr(cfg, 'OLLAMA_NUM_CTX', 8192)}|"
         f"{num_predict}|{as_json}|{prompt}".encode("utf-8")
     ).hexdigest()                                                  # ← NUOVO
     if ck in _prompt_cache:                                        # ← NUOVO
         return _prompt_cache[ck]                                   # ← NUOVO
+    saved = _disk_cache.get(ck)
+    if saved is not None:                  # stesso prompt in un'esecuzione precedente: nessuna POST
+        _prompt_cache[ck] = saved
+        return saved
 
     n_pred = int(num_predict or getattr(cfg, "OLLAMA_NUM_PREDICT", 512))
 
@@ -212,6 +296,7 @@ def _call_ollama(prompt: str, as_json: bool = True,
                     f"(repeat_penalty={extra['repeat_penalty']})"
                 )
             _prompt_cache[ck] = out                                # ← NUOVO
+            _disk_cache.put(ck, out)
             return out
         except Exception as exc:
             ultimo_errore = exc

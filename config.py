@@ -39,6 +39,13 @@ OLLAMA_KEEP_ALIVE = "30m"
 # Su GPU: 3-4. Su CPU: 2.
 LLM_PARALLEL_WORKERS = 3
 
+# Risposte del modello salvate su disco (HISTORY_DIR/llm_prompt_cache.json):
+# un prompt già inviato in un'esecuzione precedente (stesso testo del documento,
+# stesso modello) non genera una nuova richiesta POST a Ollama. Un documento
+# aggiornato cambia il prompt e viene rianalizzato. False = sempre il modello.
+LLM_DISK_CACHE = True
+LLM_DISK_CACHE_MAX = 30000      # risposte conservate (le più vecchie si scartano)
+
 # Finestra di contesto. Il default di Ollama è 2048 token: due Description
 # lunghe più il prompt la saturano e il modello perde le REGOLE iniziali,
 # rispondendo fuori formato. Va alzata esplicitamente.

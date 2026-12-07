@@ -47,11 +47,10 @@ DB_ETR1000/
 
 Per il **developer**:
 
-1. **una sola volta**: `AVVIA_WEB.bat` o `AVVIA_DEVELOPER.bat` → voce **0W** crea in `dist/<data>/` la pagina `DBFlotte1000.html`, `MemoryDBFlotte1000.html`, la copia del file Excel e `LEGGIMI.txt`: copia i primi tre nella cartella `DB_ETR1000` sincronizzata;
-2. **a ogni aggiornamento** (la pagina non va rigenerata): copia in locale il file Excel, aggiorna il foglio *CONFIG*, esegui le voci **0C / 0 / 1**. Al termine il programma scrive nel file Excel i **dati della pagina** (foglio nascosto `_ATM_WEB`) e aggiorna `MemoryDBFlotte1000.html` (`dist/<data>/` e `db_config/`). Se il file era aperto in Excel, chiudilo ed esegui la voce **0D**;
-3. carica i PDF nuovi o aggiornati in `DOC_FLOTTE` (l'elenco dei PDF attesi è in `MemoryDBFlotte1000.html`), poi copia il file Excel (anche con un nome nuovo) e `MemoryDBFlotte1000.html` nella cartella `DB_ETR1000`.
+- **PRIMO UTILIZZO** (file Excel nuovo): voce **1** → voce **0C** (memoria del foglio CONFIG, `MemoryDBFlotte1000.html` e dati della pagina nel file Excel) → voce **0W** (crea `DBFlotte1000.html`, **una sola volta**); poi copia file Excel, le due pagine e i PDF in `DB_ETR1000`;
+- **AGGIORNAMENTO** (la pagina non va rigenerata): copia in locale il file Excel, aggiorna il foglio *CONFIG* e i PDF in `DOC_FLOTTE`, voce **0** (OPZIONE 0 TOTAL) → voce **0C**; poi copia il file Excel (anche con un nome nuovo) e `MemoryDBFlotte1000.html` in `DB_ETR1000`.
 
-Se il file Excel viene modificato a mano dopo l'ultimo aggiornamento dei dati, la pagina lo segnala con un avviso giallo (*esegui la voce 0D*).
+La procedura passo per passo è in **[USER.md](USER.md)**. Se il file Excel viene modificato a mano dopo l'ultimo calcolo dei dati, la pagina lo segnala con un avviso giallo (*esegui la voce 0C o 0D*).
 
 ### 1.2 Primo avvio
 
@@ -121,7 +120,7 @@ La pagina offline contiene tutta l'AI (comprensione della domanda, conoscenza ap
 | La pagina si apre in Blocco note o in un altro programma | Clic destro su `AskTrainMind.html` → **Apri con** → **Microsoft Edge** |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file indicato nel file Excel non è (ancora) in `DOC_FLOTTE`: caricalo nel percorso mostrato (elenco completo in `MemoryDBFlotte1000.html` → 🔍 *Verifica la cartella*). Con 🌐 lo apri su SharePoint |
 | Il PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
-| «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **0D** e ricopia il file |
+| «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **0C** (o **0D**) e ricopia il file |
 | Pagina bianca o pulsanti che non rispondono | Usa una versione recente di Edge, Chrome o Firefox (non Internet Explorer); ricarica con **F5** |
 | `AVVIA_WEB.bat` è bloccato dai criteri aziendali o Python non è installato | Apri direttamente `User\AskTrainMind.html` (o l'ultima `dist\<data>\DBFlotte1000.html`) con doppio clic |
 | La pagina è lenta ad aprirsi la prima volta | È normale (circa 10 MB con dati e testo dei documenti): attendi qualche secondo |
@@ -342,7 +341,7 @@ A sinistra trovi le **domande suggerite** e la **cronologia** delle tue domande 
 | Errore *«Failed to execute 'replaceState'…»* o PDF grigi nell'**anteprima di SharePoint / OneDrive / Teams** | Usa la versione attuale di `DBFlotte1000.html`: nell'anteprima chiede la cartella **DB_ETR1000** sincronizzata e mostra i PDF con il visualizzatore integrato. Per l'uso quotidiano aprila con **doppio clic** da *Esplora file*. |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file non è ancora stato caricato nel percorso indicato (elenco in **MemoryDBFlotte1000.html**): segnalalo al developer. Con 🌐 apri il PDF su SharePoint. |
 | Un PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
-| Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce 0D e ricopia il file |
+| Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce 0C (o 0D) e ricopia il file |
 | I PDF non si vedono affiancati | Allarga la finestra oppure scegli 1 o 2 colonne; con ↗ apri il PDF in una nuova scheda |
 | Il browser mostra un avviso sui contenuti locali | Consenti il contenuto: la pagina funziona senza Internet e non invia dati |
 | I dati sembrano vecchi | Controlla la data in alto a destra e chiedi al developer di aggiornare la cartella User |
@@ -428,11 +427,12 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 
 ```
   ── AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)
-    0) OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG
-   0C) OPZIONE 0 CREA DB CONFIG: crea solo la memoria Codice/Rev del foglio CONFIG
-   0W) Crea la pagina web DBFlotte1000.html (UNA SOLA VOLTA) e MemoryDBFlotte1000.html
-   0D) Scrivi nel file Excel i dati della pagina DBFlotte1000.html e aggiorna MemoryDBFlotte1000.html
     1) Analisi completa FRS: sintesi AI delle funzioni + estrazione e confronto requisiti
+    0) OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG
+   0C) OPZIONE 0 CREA DB CONFIG: memoria del foglio CONFIG + MemoryDBFlotte1000.html + dati della pagina web
+   0W) Crea la pagina web DBFlotte1000.html (UNA SOLA VOLTA)
+   0M) Crea solo la pagina MemoryDBFlotte1000.html (memoria del foglio CONFIG e PDF attesi)
+   0D) Scrivi nel file Excel solo i dati della pagina DBFlotte1000.html
 
   ── ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)
     2) Ricostruisci l'indice delle funzioni dai PDF FRS
@@ -458,22 +458,31 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 
 - `h N` descrive la voce N; `python asktrainmind_dev.py --run N` la esegue direttamente; `q` esce
   (la voce `0` è ora l'OPZIONE 0 TOTAL). Le voci si possono scrivere in minuscolo (`0c` = `0C`).
-- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 0, 0C, 0W, 0D e 1.
+- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 1, 0, 0C, 0W, 0M e 0D, nell'ordine d'uso
+  (PRIMO UTILIZZO: 1 → 0C → 0W; AGGIORNAMENTO: 0 → 0C; vedi [USER.md](USER.md)).
 - **Voce 0** (`python opzione0.py`): aggiornamento incrementale del solo file Excel dopo una modifica di Codice
-  o Rev nel foglio CONFIG (nessuna pagina web); la nuova memoria del foglio CONFIG viene salvata solo se tutti
-  gli step terminano con esito positivo. **Voce 0C** (`python opzione0.py --crea-db-config`): crea solo la
-  memoria, quando vuoi. Entrambe sono descritte in
+  o Rev nel foglio CONFIG; la nuova memoria del foglio CONFIG viene salvata solo se tutti gli step terminano
+  con esito positivo. Descritta in
   [OPZIONE 0 — aggiornamento incrementale](#opzione-0--aggiornamento-incrementale-dal-foglio-config).
+- **Voce 0C** (`python opzione0.py --crea-db-config`): salva la memoria del foglio CONFIG, crea
+  `MemoryDBFlotte1000.html` (`memory_page.py`, in `dist/<data>/` e `db_config/`: DOC ID, tipo, configurazione,
+  Codice, Rev, percorso atteso `DOC_FLOTTE/...` e stato del PDF, con il pulsante 🔍 *Verifica la cartella*) e
+  scrive nel foglio nascosto (*veryHidden*) `_ATM_WEB` del file Excel i dati calcolati per la pagina
+  (`web_data.py`, compressi) con un'impronta dei fogli CONFIG, Funzioni e Requisiti: la pagina li legge dal
+  file Excel della sua cartella e avvisa se i fogli sono cambiati dopo.
 - **Voce 0W** (`python opzione0.py --web`, uguale ad `AVVIA_WEB.bat`), **da usare una sola volta**: crea in
-  `dist/<AAAA-MM-GG>/` la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF
-  integrato pdf.js, **senza dati**), `MemoryDBFlotte1000.html`, la copia del file Excel con i dati della pagina
-  e `LEGGIMI.txt`, poi apre la pagina (`--no-open` per non aprirla). Se manca la memoria del foglio CONFIG la crea.
-- **Dati della pagina nel file Excel** (`web_data.py`): le voci **0** (STEP 5), **0C**, **1** (e le altre analisi
-  che modificano il file) e **0D** (`python opzione0.py --web-data`) scrivono nel foglio nascosto (*veryHidden*)
-  `_ATM_WEB` del file Excel i dati calcolati per la pagina (compressi) e un'impronta dei fogli CONFIG, Funzioni e
-  Requisiti: la pagina li legge dal file Excel della sua cartella e avvisa se i fogli sono cambiati dopo.
-  Le stesse voci aggiornano `MemoryDBFlotte1000.html` (`memory_page.py`): DOC ID, tipo, configurazione, Codice,
-  Rev, percorso atteso `DOC_FLOTTE/...` e stato del PDF, con il pulsante 🔍 *Verifica la cartella*.
+  `dist/<AAAA-MM-GG>/` solo la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF
+  integrato pdf.js, **senza dati**) e `LEGGIMI.txt`, poi la apre (`--no-open` per non aprirla). Non modifica il
+  file Excel e richiede pochi secondi.
+- **Voce 0M** (`python opzione0.py --memory`): crea solo `MemoryDBFlotte1000.html` dalla memoria salvata.
+- **Voce 0D** (`python opzione0.py --web-data`): scrive solo i dati della pagina nel file Excel (come la parte
+  finale della voce 0C), per esempio se alla fine della voce 0C il file era aperto in Excel.
+- **Velocità**: le risposte del modello (richieste POST a Ollama) sono salvate in
+  `HISTORY_DIR/llm_prompt_cache.json` (chiave: modello + testo completo del prompt; `LLM_DISK_CACHE`,
+  `LLM_DISK_CACHE_MAX` in `config.py`) e il testo dei PDF in `HISTORY_DIR/pdf_text_cache/` (chiave: dimensione e
+  data del file). Un documento invariato non viene rianalizzato, uno aggiornato sì; i riassunti delle
+  configurazioni senza base partono in parallelo (`LLM_PARALLEL_WORKERS`). Il calcolo dei dati della pagina
+  passa da ~95 s a ~30 s (~15 s con il testo dei PDF già letto).
 - **Console più leggibile**: ogni opzione si apre con un riquadro titolo, gli step con un riquadro
   «Cosa succede in questo step» ed elenchi puntati. Le righe di log hanno il formato `HH:MM:SS │ messaggio`
   (le righe successive sono allineate sotto `│`); gli avvisi sono in **magenta** con ⚠, gli errori in
@@ -532,7 +541,7 @@ la spiegazione nell'anteprima web serve [Ollama](https://ollama.com) con il mode
 | `requisiti_sorter.py` | Ordina i blocchi del foglio Requisiti come i FUNC ID del foglio Funzioni |
 | `old_archive.py` | Copia la versione precedente del file Excel in `_OLD/<data>_Opzione_<N>/` con `RICHIESTA.txt` |
 | `run_options.py` | Parametri dell'opzione 1, file RESULTS (DB non modificato), elenco celle aggiornate, commenti "Not updated" |
-| `opzione0.py` | Voci 0, 0C e 0W: OPZIONE 0 TOTAL (STEP 0-5, solo file Excel), OPZIONE 0 CREA DB CONFIG, sola pagina web (`--web`, usato da `AVVIA_WEB.bat`) |
+| `opzione0.py` | Voci 0, 0C, 0W, 0M e 0D: OPZIONE 0 TOTAL (STEP 0-5, solo file Excel), OPZIONE 0 CREA DB CONFIG (memoria + `MemoryDBFlotte1000.html` + dati della pagina), sola pagina web (`--web`, usato da `AVVIA_WEB.bat`), sola pagina memoria (`--memory`), soli dati (`--web-data`) |
 | `config_db.py` | Memoria «FOGLIO CONFIG CODICE-REV FRS PER CONFIGURAZIONE» (`db_config/`), confronto fra versioni, ricerca dei file nelle cartelle `<configurazione>/CONFIG/<tipo>` |
 | `rif_pagina.py` | Calcolo del "Rif. Pagina" dall'indice dei PDF (opzione 3 e inizio opzione 1) |
 | `app_logging.py` | Log unico `asktrainmind.log` condiviso da tutto il codice (anche storico e script di debug), troncato automaticamente |
@@ -630,14 +639,16 @@ commento in A1. Nell'opzione 1 le celle fuori ambito ricevono il commento
 Quando aggiorni nel foglio **CONFIG** il **Codice** (colonne con «File/Codice» o «Codice» in riga 3) o la
 **Rev** (colonne con «Rev» in riga 3) di un documento per una configurazione (riga 1: `VZI_Base`, `VZI-6_R1`…),
 l'**OPZIONE 0 TOTAL** aggiorna solo le funzioni e i requisiti toccati da quel documento. Aggiorna **solo il file
-Excel** del DB Flotte: la pagina web non viene creata (usa la voce **0W** quando vuoi pubblicarla). Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
+Excel** del DB Flotte: al termine esegui la voce **0C** (memoria, `MemoryDBFlotte1000.html` e dati della pagina `DBFlotte1000.html`, che non va rigenerata; vedi [USER.md](USER.md)). Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
 come confermare.
 
 | Voce | Comando | Cosa fa |
 |---|---|---|
 | **0** OPZIONE 0 TOTAL | `python opzione0.py` | esegue gli STEP 0-5 descritti sotto |
-| **0C** OPZIONE 0 CREA DB CONFIG | `python opzione0.py --crea-db-config` | crea semplicemente la memoria: legge il foglio CONFIG e la salva, senza modificare il DB (da usare quando vuoi) |
-| **0W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | crea solo `dist/<data>/DBFlotte1000.html` dal file Excel attuale, senza STEP 0-4 |
+| **0C** OPZIONE 0 CREA DB CONFIG | `python opzione0.py --crea-db-config` | legge il foglio CONFIG e salva la memoria, crea `MemoryDBFlotte1000.html` e scrive i dati della pagina nel file Excel (foglio nascosto `_ATM_WEB`; i fogli del DB non cambiano) |
+| **0W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | crea solo `dist/<data>/DBFlotte1000.html`, una sola volta |
+| **0M** pagina memoria | `python opzione0.py --memory` | crea solo `MemoryDBFlotte1000.html` dalla memoria salvata |
+| **0D** dati della pagina | `python opzione0.py --web-data` | scrive solo i dati della pagina nel file Excel |
 
 **Storico «DB_FLOTTE HISTORY OPZ. 0».** All'avvio delle voci **0** e **0C** il file Excel del DB Flotte viene
 copiato in `DB_FLOTTE HISTORY OPZ. 0/<AAAA-MM-GG_hh-mm-ss>/` (cartella nel progetto). Se l'opzione termina
@@ -727,7 +738,7 @@ interrotta e ogni cella *Funzioni AI* del CASO 3 risulta compilata (non vuota, s
 `[Testo non estratto…]` o `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO`). Le celle ricompilate di documenti non
 aggiornati che restano vuote vengono solo segnalate.
 
-**STEP 5 · Chiusura.** Il file Excel è già aggiornato e la pagina web **non** viene creata (voce **0W**). La
+**STEP 5 · Chiusura.** Il file Excel è già aggiornato; poi si esegue la voce **0C**. La
 nuova memoria del foglio CONFIG letta allo STEP 0 viene salvata e diventa il riferimento; il riepilogo elenca
 i casi, i requisiti puliti e le X rosse ancora da sanare.
 

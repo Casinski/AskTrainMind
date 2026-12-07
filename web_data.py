@@ -17,8 +17,8 @@ calcolo: la pagina la ricalcola e avvisa se il file Excel è stato modificato a
 mano dopo l'ultimo aggiornamento dei dati (stesse regole in webapp/static/loader.js).
 
 Il foglio si scrive modificando direttamente il pacchetto .xlsx (gli altri
-fogli restano identici byte per byte). Aggiornamento automatico al termine
-delle voci 0, 1-5 e 18 del menu developer; a mano con la voce 0D:
+fogli restano identici byte per byte). Aggiornamento con la voce 0C (memoria
+del foglio CONFIG) oppure da solo con la voce 0D:
 
     python web_data.py [percorso.xlsx]
 """
@@ -300,6 +300,7 @@ def embed(xp: Path, data: dict, progress=print) -> dict:
         raise ValueError(f"Fogli mancanti in {xp.name}: {', '.join(missing)}")
     head = {"app": "AskTrainMind", "v": VERSION, "created": datetime.now().isoformat(timespec="seconds"),
             "excel": xp.name, "chunks": len(chunks), "size": len(raw), "fp": fp,
+            "spfolder": (data.get("meta") or {}).get("spfolder", ""),
             "note": "Dati della pagina web DBFlotte1000.html (AskTrainMind): non modificare questo foglio."}
 
     _drop_sheet(files, sheets)
@@ -353,7 +354,6 @@ def update(progress=print, xp: Path | None = None) -> dict | None:
     data, _ = export_user.build_data(lambda m: progress("  " + str(m).strip()), mode="relative", xp=xp)
     try:
         head = dict(embed(xp, data, progress))
-        head["spfolder"] = (data.get("meta") or {}).get("spfolder", "")
     except ExcelBusy as exc:
         progress(f"  ⚠️ {exc}")
         return None
