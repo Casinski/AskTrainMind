@@ -638,3 +638,37 @@ abbr.chipgl.prop{border-style:dashed}
 .cdoctile{cursor:pointer;text-align:left}
 .xc-cat .fg-h .cdtag{font-size:10px;font-weight:700;color:#fff;background:var(--dc,#5b6b85);border-radius:4px;padding:1px 6px;margin-left:6px}
 .cdpanel{margin:10px 0 18px;padding:10px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--dc,#5b6b85);border-radius:10px;box-shadow:0 4px 18px rgba(20,30,50,.09)}
+
+/* ── DBFlotte1000.html: avvio dal file Excel (loader.js) ── */
+#atmStart{position:fixed;inset:0;z-index:200;background:linear-gradient(135deg,#f4f6fa,#e7ebf3);display:grid;place-items:center;padding:20px;overflow:auto}
+#atmStart .as-box{background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(20,30,60,.18);padding:26px 30px;max-width:720px;width:100%;font-size:14.5px;line-height:1.55}
+#atmStart .as-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+#atmStart .as-head small{display:block;color:var(--mute)}
+#atmStart .as-btns{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
+#atmStart .btn.big{padding:10px 16px;font-size:14.5px}
+#atmStart .as-drop{border:2px dashed var(--line2);border-radius:10px;padding:14px;text-align:center;color:var(--mute);margin:6px 0 12px}
+#atmStart .as-drop.on{border-color:#c8102e;color:#c8102e;background:#fff5f6}
+#atmStart .as-err{background:#fdecee;border-left:4px solid #c8102e;padding:10px 12px;border-radius:6px;margin-bottom:12px}
+#atmStart .as-note{background:#fff3cd;border-left:4px solid #e8a317;padding:10px 12px;border-radius:6px;margin:10px 0}
+#atmStart .as-wait{display:flex;gap:10px;align-items:center;padding:20px 0;color:var(--mute)}
+#atmStart .as-help{margin-top:6px;color:#444}
+#atmStart .as-help summary{cursor:pointer;color:var(--mute)}
+#atmStart .as-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:50vh;overflow:auto}
+#atmStart .as-list label{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;cursor:pointer}
+#atmStart .as-list label:has(input:checked){border-color:#c8102e;background:#fff5f6}
+#atmStart .as-list small{color:var(--mute);margin-left:auto;white-space:nowrap}
+#atmBar{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}
+#atmNotes{background:#fff3cd;border-bottom:2px solid #e8a317;padding:8px 44px 8px 16px;font-size:13.5px;line-height:1.5;position:relative}
+#atmNotes>div+div{margin-top:4px}
+#atmNotes>button{position:absolute;right:10px;top:8px}
+#atmNotes .as-miss{max-height:180px;overflow:auto;font-family:monospace;font-size:12px;background:#fffbe8;padding:6px;margin:4px 0}
+.pdfnone code{font-size:12px;word-break:break-all}
+/* visualizzatore PDF integrato (pdf.js): anteprime web e SharePoint */
+div.pdfjs{position:relative;width:100%;height:78vh;overflow:auto;background:#525659;padding:4px 0}
+.pdfwrap:fullscreen div.pdfjs{height:calc(100vh - 120px)}
+.modal-body div.pdfjs{height:100%}
+.pjs-page{position:relative;width:calc(100% - 16px);margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pjs-page canvas{position:absolute;inset:0;width:100%;height:100%}
+.pjs-n{position:absolute;top:50%;left:0;right:0;text-align:center;color:#bbb;font-size:22px}
+.pjs-msg{color:#eee;text-align:center;padding:40px 16px;line-height:1.6}
+#atmBar+.status{margin-left:0}

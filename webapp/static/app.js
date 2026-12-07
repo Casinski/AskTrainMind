@@ -124,6 +124,8 @@ const DS = {
     }
     return `/api/file/${fid}` + (page ? `#page=${page}` : "");
   },
+  /* pagina DBFlotte1000.html: PDF indicato nel file Excel ma assente nella cartella DOC_FLOTTE */
+  missing(fid) { return STATIC && fid ? (STATIC.missing || {})[fid] || "" : ""; },
   async meta() { return STATIC ? STATIC.meta : api("/api/meta"); },
   async tree() { return STATIC ? STATIC.tree : api("/api/explorer"); },
   async func(fid) {
@@ -160,12 +162,16 @@ window.addEventListener("hashchange", () => {
 const Modal = {
   pdf(fid, page, title) {
     const url = DS.fileUrl(fid, page || 1);
-    if (!url) return toast("PDF non disponibile in questa copia", "bad");
+    if (!url) {
+      const sp = DS.spUrl(fid, page || 1);
+      if (sp) { window.open(sp, "_blank", "noopener"); return; }
+      return toast(DS.missing(fid) ? "PDF non presente nella cartella " + DS.docroot + ": " + DS.missing(fid) : "PDF non disponibile in questa copia", "bad");
+    }
     // SharePoint non si lascia incorporare in un riquadro: si apre in una nuova scheda
     if (/^https?:/i.test(url) && DS.static) { window.open(url, "_blank", "noopener"); return; }
     $("#modalTitle").textContent = title || "Documento";
     $("#modalOpen").href = url;
-    $("#modalBody").innerHTML = `<iframe src="${url}" title="${esc(title)}"></iframe>`;
+    $("#modalBody").innerHTML = window.ATM_PDF_ELEMENT ? window.ATM_PDF_ELEMENT(fid, page || 1, title) : `<iframe src="${url}" title="${esc(title)}"></iframe>`;
     $("#modal").hidden = false;
   },
   img(src, title, big) {
@@ -693,7 +699,8 @@ function previewWarning() {
   let embedded = false;
   try { embedded = window.top !== window.self; } catch (e) { embedded = true; }
   const p = location.protocol;
-  if (!DS.static || !(inPreview() || (embedded && p !== "file:"))) return;
+  // DBFlotte1000.html: l'anteprima web è gestita all'avvio (loader.js, visualizzatore PDF integrato)
+  if (window.ATM_SHELL || !DS.static || !(inPreview() || (embedded && p !== "file:"))) return;
   const d = document.createElement("div");
   d.id = "previewWarn";
   d.innerHTML = `⚠️ <b>Stai vedendo AskTrainMind in un'anteprima web</b> (SharePoint / OneDrive / Teams / Outlook): la pagina funziona, ma l'anteprima può bloccare l'apertura dei link.
@@ -719,6 +726,8 @@ async function boot() {
 }
 // errori di avvio (es. API del browser bloccate da un'anteprima web) non devono fermare la pagina
 const safeBoot = () => boot().catch(e => { console.warn("AskTrainMind:", e); try { showView("explore"); } catch (e2) { /* ignorato */ } });
-// i dati offline sono già incorporati: attendere anche explore.js/offline.js
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safeBoot); else safeBoot();
+// i dati offline sono già incorporati: attendere anche explore.js/offline.js;
+// in DBFlotte1000.html i dati arrivano dal file Excel (loader.js) che segnala «atm-ready»
+if (window.ATM_DEFER) document.addEventListener("atm-ready", safeBoot, {once: true});
+else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safeBoot); else safeBoot();
 window.showView = showView;

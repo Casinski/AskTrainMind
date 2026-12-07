@@ -1,9 +1,9 @@
 @echo off
-REM AskTrainMind - PAGINA WEB DBFlotte1000.html
-REM Crea (senza eseguire l'OPZIONE 0) la pagina web dal file Excel del DB Flotte presente
-REM nella cartella del progetto, la salva in dist\<AAAA-MM-GG>\DBFlotte1000.html insieme
-REM alla copia del file Excel e la apre nel browser. Il file Excel non viene modificato.
-REM Senza Python apre l'ultima pagina gia' creata (dist\ oppure User\AskTrainMind.html).
+REM AskTrainMind - PAGINA WEB DBFlotte1000.html (voce 0W, da eseguire UNA SOLA VOLTA)
+REM Crea in dist\<AAAA-MM-GG>\ la pagina DBFlotte1000.html, MemoryDBFlotte1000.html, la copia del
+REM file Excel con i dati della pagina (foglio nascosto _ATM_WEB) e LEGGIMI.txt, poi apre la pagina.
+REM Copiali nella cartella sincronizzata DB_ETR1000 accanto a DOC_FLOTTE: la pagina legge a ogni
+REM apertura il file Excel della sua cartella, quindi gli aggiornamenti passano dal file Excel (0, 0C, 1, 0D).
 cd /d "%~dp0"
 chcp 65001 >nul
 set "PY="
