@@ -129,20 +129,31 @@ def _inline(html: str, data: dict, docs_mark: bool = False) -> str:
     return html
 
 
-def export(progress=print, out_dir: Path | None = None, page_name: str = "AskTrainMind.html",
-           readonly_excel: bool = True) -> Path:
+def sp_folder(spurls: dict) -> str:
     """
-    Pagina web offline + copia del file Excel. Predefinito: cartella User
-    (voce 13). OPZIONE 0 TOTAL usa out_dir = dist/<data> e page_name =
-    DBFlotte1000.html, con una copia del file Excel modificabile.
+    Cartella SharePoint che contiene DOC_FLOTTE (es. https://<tenant>/sites/<sito>/Shared
+    Documents/DB_ETR1000), ricavata dai link dei PDF del file Excel ("" se non ci sono).
     """
-    t0 = time.time()
+    root = str(getattr(cfg, "USER_DOCS_FOLDER", "DOC_FLOTTE")).strip("/")
+    for u in spurls.values():
+        u = re.sub(r"^(https?://[^/]+)/:[a-z]:/[rsg]/", r"\1/", (u or "").split("#", 1)[0].split("?", 1)[0], flags=re.I)
+        m = re.match(r"(https?://.+?)/" + re.escape(root) + r"/", u, re.I)
+        if m:
+            return unquote(m.group(1))
+    return ""
+
+
+def build_data(progress=print, out: Path | None = None, mode: str | None = None, xp: Path | None = None):
+    """
+    Dati della pagina web (Esplora, Chiedi, Guida, conoscenza dell'AI) dal file Excel.
+    Ritorna (data, info): info contiene i conteggi usati nei messaggi.
+    """
     from webapp import documents as D
     from webapp import explorer, qa
     from webapp import workbook as W
     import knowledge
 
-    xp = W.excel_path()
+    xp = Path(xp) if xp else W.excel_path()
     if not xp:
         raise FileNotFoundError(f"File Excel non trovato: {cfg.EXCEL_PATH}")
     progress(f"  Lettura di {xp.name}…")
@@ -151,13 +162,12 @@ def export(progress=print, out_dir: Path | None = None, page_name: str = "AskTra
     D.FILES.build_async()
     D.FILES.wait(120)
 
-    out = Path(out_dir) if out_dir else user_dir()
-    out.mkdir(parents=True, exist_ok=True)
+    out = Path(out) if out else user_dir()
     # "relative" (predefinito): percorsi DOC_FLOTTE/... relativi alla pagina, che sta
     #   nella cartella SharePoint (sincronizzata con OneDrive) che contiene DOC_FLOTTE;
     # "local": copia dei PDF in <out>/docs, mostrati dentro la pagina;
     # "sharepoint": solo i link SharePoint, che si aprono in una nuova scheda.
-    mode = str(getattr(cfg, "USER_PDF_SOURCE", "relative")).strip().lower()
+    mode = str(mode or getattr(cfg, "USER_PDF_SOURCE", "relative")).strip().lower()
     if mode not in ("relative", "local", "sharepoint"):
         mode = "relative"
     remote, relative = mode == "sharepoint", mode == "relative"
@@ -304,6 +314,61 @@ def export(progress=print, out_dir: Path | None = None, page_name: str = "AskTra
         "vocab": vocab,
         "dx": dx,
     }
+    data["meta"]["spfolder"] = sp_folder(spurls)
+    info = {"xp": xp, "mode": mode, "copied": copied, "nrel": nrel, "remote": remote, "relative": relative,
+            "details": details, "kn": kn, "files": files}
+    return data, info
+
+
+def write_shell(page: Path, sp_folder: str = "", folder_name: str = "") -> Path:
+    """
+    Pagina DBFlotte1000.html SENZA dati (voce 0W, da creare una sola volta): all'apertura
+    legge il file Excel della propria cartella (foglio nascosto _ATM_WEB, vedi web_data.py)
+    e i PDF di DOC_FLOTTE. Contiene interfaccia, avvio (loader.js) e visualizzatore PDF
+    integrato (pdf.js, per le anteprime web di SharePoint dove il browser blocca i PDF).
+    """
+    import web_data
+    page = Path(page)
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    html = html.replace('<link rel="stylesheet" href="/static/app.css">', f"<style>\n{css}\n</style>")
+    shell = {"v": 1, "page": page.name, "memory": getattr(cfg, "MEMORY_PAGE_NAME", "MemoryDBFlotte1000.html"),
+             "docroot": str(getattr(cfg, "USER_DOCS_FOLDER", "DOC_FLOTTE")), "sheet": web_data.SHEET,
+             "sheets": list(web_data.FP_SHEETS), "spFolder": sp_folder,
+             "folder": folder_name or (sp_folder.rstrip("/").rsplit("/", 1)[-1] if sp_folder else "DB_ETR1000"),
+             "created": datetime.now().strftime("%d/%m/%Y %H:%M")}
+    esc = lambda t: t.replace("</script", "<\\/script")
+    scripts = [f"<script>window.ATM_SHELL={json.dumps(shell, ensure_ascii=False)};</script>"]
+    for name in re.findall(r'<script src="/static/([\w.]+)"></script>', html):
+        js = (STATIC / name).read_text(encoding="utf-8")
+        scripts.append(f'<script type="text/x-atm" data-name="{name}">/* {name} */\n{esc(js)}\n</script>')
+    vendor = STATIC / "vendor" / "pdfjs"
+    for sid, name in (("atmPdfjs", "pdf.min.js"), ("atmPdfjsWorker", "pdf.worker.min.js")):
+        if (vendor / name).is_file():
+            scripts.append(f'<script type="text/x-atm-lib" id="{sid}">{esc((vendor / name).read_text(encoding="utf-8"))}</script>')
+    scripts.append(f"<script>/* loader.js */\n{esc((STATIC / 'loader.js').read_text(encoding='utf-8'))}\n</script>")
+    html = re.sub(r'(?:<script src="/static/[\w.]+"></script>\s*)+', lambda _m: "\n".join(scripts) + "\n", html, count=1)
+    html = html.replace('<span id="statusText">Caricamento…</span>', '<span id="statusText">Lettura del file Excel…</span>')
+    page.parent.mkdir(parents=True, exist_ok=True)
+    tmp = page.with_suffix(".tmp")
+    tmp.write_text(html, encoding="utf-8")
+    os.replace(tmp, page)
+    return page
+
+
+def export(progress=print, out_dir: Path | None = None, page_name: str = "AskTrainMind.html",
+           readonly_excel: bool = True) -> Path:
+    """
+    Pagina web offline con i dati incorporati + copia del file Excel nella
+    cartella User (voce 13).
+    """
+    t0 = time.time()
+    out = Path(out_dir) if out_dir else user_dir()
+    out.mkdir(parents=True, exist_ok=True)
+    data, info = build_data(progress, out)
+    xp, mode, copied, nrel = info["xp"], info["mode"], info["copied"], info["nrel"]
+    remote, relative, details, kn, files = (info["remote"], info["relative"], info["details"],
+                                            info["kn"], info["files"])
     html = _inline((STATIC / "index.html").read_text(encoding="utf-8"), data, docs_mark=mode == "local")
     page = out / page_name
     tmp = page.with_suffix(".tmp")

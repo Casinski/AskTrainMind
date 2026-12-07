@@ -129,8 +129,8 @@ def _analysis_items():
 def menu_items() -> list[tuple[str, str, str, callable]]:
     items = [
         ("0", "OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG",
-         "Aggiornamento incrementale guidato, in 5 step. Aggiorna SOLO il file Excel del DB Flotte: la pagina "
-         "web non viene creata (usa la voce 0W).\n"
+         "Aggiornamento incrementale guidato, in 5 step. Aggiorna SOLO il file Excel del DB Flotte (la pagina "
+         "DBFlotte1000.html non va rigenerata: al termine i suoi dati vengono scritti nel file Excel, come la voce 0D).\n"
          "All'avvio il file Excel viene copiato in «DB_FLOTTE HISTORY OPZ. 0/<data_ora>/» (la copia resta "
          "solo se l'opzione termina con successo).\n"
          "STEP 0  legge il foglio CONFIG e crea la nuova memoria «FOGLIO CONFIG CODICE-REV FRS PER "
@@ -150,7 +150,8 @@ def menu_items() -> list[tuple[str, str, str, callable]]:
          "sbaglio) che hanno link e Rif. Pagina, lasciando invariate quelle compilate, e te le elenca.\n"
          "STEP 5  solo se TUTTI gli step sono terminati con esito positivo la nuova memoria dello STEP 0 "
          "viene salvata e diventa il riferimento; in caso di errore o interruzione la memoria resta quella di "
-         "prima e devi ripartire da capo con la voce 0.\n"
+         "prima e devi ripartire da capo con la voce 0. Al termine aggiorna MemoryDBFlotte1000.html e scrive "
+         "nel file Excel i dati della pagina web (foglio nascosto _ATM_WEB).\n"
          "Le istruzioni per te sono scritte in GIALLO. La versione precedente del file Excel è archiviata in _OLD/.",
          opzione0_total),
         ("0C", "OPZIONE 0 CREA DB CONFIG: crea solo la memoria Codice/Rev del foglio CONFIG",
@@ -158,12 +159,21 @@ def menu_items() -> list[tuple[str, str, str, callable]]:
          "CONFIGURAZIONE» in db_config/config_db.json (copia leggibile config_db.csv): DOC ID (col B), tipo di "
          "documento (FRS, FPD, FS, WT, EPL, GEN, ICD), configurazione, Codice e Rev. È il riferimento con cui la "
          "successiva OPZIONE 0 TOTAL riconosce i documenti cambiati: usala quando vuoi, per esempio per ripartire "
-         "da zero dopo aver allineato a mano il DB. Il file Excel non viene modificato. "
+         "da zero dopo aver allineato a mano il DB. Crea anche MemoryDBFlotte1000.html (che cosa c'è in memoria "
+         "e quali PDF devono essere in DOC_FLOTTE) e scrive nel file Excel i dati della pagina web (foglio "
+         "nascosto _ATM_WEB, come la voce 0D); i fogli del DB non vengono modificati. "
          "All'avvio il file Excel viene copiato in «DB_FLOTTE HISTORY OPZ. 0/<data_ora>/».",
          opzione0_crea_db_config),
-        ("0W", "Crea solo la pagina web DBFlotte1000.html dal file Excel attuale (come AVVIA_WEB.bat)",
-         "Crea dist/<AAAA-MM-GG>/DBFlotte1000.html con la copia del file Excel, senza eseguire l'OPZIONE 0 e "
-         "senza modificare il file Excel, poi la apre nel browser.", opzione0_web),
+        ("0W", "Crea la pagina web DBFlotte1000.html (UNA SOLA VOLTA) e MemoryDBFlotte1000.html",
+         "Crea in dist/<AAAA-MM-GG>/ la pagina DBFlotte1000.html, MemoryDBFlotte1000.html, la copia del file "
+         "Excel con i dati della pagina e LEGGIMI.txt, poi apre la pagina. Copiali nella cartella sincronizzata "
+         "DB_ETR1000 (accanto a DOC_FLOTTE). La pagina non contiene dati: a ogni apertura legge il file Excel "
+         "della sua cartella (se sono più d'uno chiede quale) e i PDF di DOC_FLOTTE, quindi NON va rigenerata: "
+         "gli aggiornamenti passano dal file Excel (voci 0, 0C, 1, 0D).", opzione0_web),
+        ("0D", "Scrivi nel file Excel i dati della pagina DBFlotte1000.html e aggiorna MemoryDBFlotte1000.html",
+         "Da usare se al termine delle voci 0, 0C o 1 il file Excel era aperto (dati non scritti) o dopo aver "
+         "modificato a mano il file. Scrive i dati nel foglio nascosto _ATM_WEB del file Excel: poi copia il "
+         "file Excel nella cartella sincronizzata DB_ETR1000.", opzione0_web_data),
     ]
     items += [(m, t, d, (lambda m=m: run_option(m))) for m, t, d in _analysis_items()]
     items += [
@@ -229,7 +239,7 @@ def show_menu(items) -> None:
         print(f"  🌐 Ultima pagina {last.name} creata il "
               f"{time.strftime('%d/%m/%Y %H:%M', time.localtime(last.stat().st_mtime))} in {last.parent}")
     groups = [("AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)",
-               ("0", "0C", "0W", "1")),
+               ("0", "0C", "0W", "0D", "1")),
               ("ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)", ("2", "3", "4", "5", "18")),
               ("INTELLIGENZA ARTIFICIALE (addestramento e conoscenza)", ("6", "7", "15", "16", "8", "9", "10", "17")),
               ("CONFIGURAZIONE E PUBBLICAZIONE", ("11", "12", "13", "14"))]
@@ -327,12 +337,30 @@ def opzione0_web() -> None:
     outcome("Pagina web DBFlotte1000.html", subprocess.call([*python_cmd(), "opzione0.py", "--web"]))
 
 
+def opzione0_web_data() -> None:
+    outcome("Dati della pagina DBFlotte1000.html", subprocess.call([*python_cmd(), "opzione0.py", "--web-data"]))
+
+
+def _excel_mtime() -> float:
+    try:
+        from webapp import workbook as W
+        xp = W.excel_path()
+        return xp.stat().st_mtime if xp else 0.0
+    except Exception:
+        return 0.0
+
+
 def run_option(mode: str) -> None:
     print("  Parametri che ti verranno chiesti (Invio = valore proposto):")
     print(option_params_text(mode) + "\n")
     print("─" * W)
+    before = _excel_mtime()
     r = subprocess.call([*python_cmd(), "funzioni_ai_filter.py", "--mode", mode, "--ask"])
     outcome(f"Opzione {mode}", r)
+    if _excel_mtime() != before:
+        # file Excel aggiornato: dati della pagina DBFlotte1000.html (come la voce 0D)
+        print("\n  Dati della pagina DBFlotte1000.html nel file Excel…")
+        subprocess.call([*python_cmd(), "opzione0.py", "--web-data"])
     auto_export()
 
 

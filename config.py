@@ -899,6 +899,12 @@ CONFIG_DOC_FOLDERS = {
 # Cartella dei risultati: dist/<AAAA-MM-GG>/<OPZIONE0_PAGE_NAME> + copia Excel
 DIST_DIR = Path(__file__).with_name("dist")
 OPZIONE0_PAGE_NAME = "DBFlotte1000.html"
+# Pagina con il contenuto della memoria del foglio CONFIG e lo stato dei PDF
+# attesi in DOC_FLOTTE (memory_page.py): va copiata accanto a DBFlotte1000.html.
+MEMORY_PAGE_NAME = "MemoryDBFlotte1000.html"
+# Foglio nascosto (veryHidden) del file Excel con i dati per DBFlotte1000.html
+# (web_data.py): scritto dalle voci 0, 0C, 1 e 0D.
+WEB_DATA_SHEET = "_ATM_WEB"
 # Testi e colori delle celle "Funzioni AI" gestite dall'opzione 0
 FUNC_TXT_NOT_PRESENT = "FUNZIONE NON PRESENTE"
 # Sfondo di "LINK DOCUMENTALE NON INSERITO": colore tema 5 (Accent 2,

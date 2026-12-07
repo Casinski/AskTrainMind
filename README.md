@@ -34,26 +34,30 @@ La pagina e il file Excel stanno nella **cartella SharePoint del DB Flotte** (es
 
 ```
 DB_ETR1000/
-├── DBFlotte1000.html                         ← la pagina da aprire (doppio clic): contiene dati, AI e guida
-├── DB Flotte ETR1000 Ver_2.1_tbupdated.xlsx  ← il file Excel completo
+├── DBFlotte1000.html                         ← la pagina da aprire: legge il file Excel e i PDF della sua cartella
+├── MemoryDBFlotte1000.html                   ← memoria del foglio CONFIG e PDF attesi in DOC_FLOTTE (con verifica)
+├── DB Flotte ETR1000 Ver_2.2.xlsx            ← il file Excel (fogli CONFIG, Funzioni, Requisiti + dati della pagina)
 └── DOC_FLOTTE/                               ← i documenti mostrati dalla pagina
     ├── VZI_Base/CONFIG/  FRS · FS · FPD · WT · EPL · ICD · GVD
     ├── VZI_New14/CONFIG/ …
     └── VZ_ES/ · VZ_FR/ · VZI-4_R1/ · VZI-6_R1/ …
 ```
 
-La pagina apre i PDF con percorsi **relativi** (`DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<file>`, ricavati dai link del foglio *Funzioni* e del foglio *CONFIG*): **non serve nessuna cartella `docs`**.
+`DBFlotte1000.html` **non contiene i dati**: a ogni apertura legge il **file Excel della sua cartella** (se ce n'è più d'uno chiede quale aprire, proponendo l'ultimo usato) e i PDF di `DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<file>`. **Non serve nessun'altra cartella** (né `docs` né altre).
 
 Per il **developer**:
 
-1. aggiorna i dati (OPZIONE 0 TOTAL aggiorna solo il file Excel), poi crea la pagina con `AVVIA_WEB.bat` o `AVVIA_DEVELOPER.bat` → voce **0W** (oppure voce **13** per la cartella User);
-2. copia `dist/<data>/DBFlotte1000.html` e il file Excel nella cartella SharePoint che contiene `DOC_FLOTTE`, **sostituendo** quelli precedenti.
+1. **una sola volta**: `AVVIA_WEB.bat` o `AVVIA_DEVELOPER.bat` → voce **0W** crea in `dist/<data>/` la pagina `DBFlotte1000.html`, `MemoryDBFlotte1000.html`, la copia del file Excel e `LEGGIMI.txt`: copia i primi tre nella cartella `DB_ETR1000` sincronizzata;
+2. **a ogni aggiornamento** (la pagina non va rigenerata): copia in locale il file Excel, aggiorna il foglio *CONFIG*, esegui le voci **0C / 0 / 1**. Al termine il programma scrive nel file Excel i **dati della pagina** (foglio nascosto `_ATM_WEB`) e aggiorna `MemoryDBFlotte1000.html` (`dist/<data>/` e `db_config/`). Se il file era aperto in Excel, chiudilo ed esegui la voce **0D**;
+3. carica i PDF nuovi o aggiornati in `DOC_FLOTTE` (l'elenco dei PDF attesi è in `MemoryDBFlotte1000.html`), poi copia il file Excel (anche con un nome nuovo) e `MemoryDBFlotte1000.html` nella cartella `DB_ETR1000`.
+
+Se il file Excel viene modificato a mano dopo l'ultimo aggiornamento dei dati, la pagina lo segnala con un avviso giallo (*esegui la voce 0D*).
 
 ### 1.2 Primo avvio
 
 1. **Sincronizza la cartella SharePoint** del DB Flotte con OneDrive (**Sincronizza** oppure **Aggiungi collegamento a I miei file**) e aprila da *Esplora file*. Non servono diritti di amministratore.
-2. Fai **doppio clic su `DBFlotte1000.html`**. Puoi anche creare un **collegamento** al file (clic destro → *Mostra altre opzioni* → *Crea collegamento*) e metterlo dove preferisci: il collegamento apre la pagina dalla sua cartella, quindi i PDF si vedono lo stesso.
-   - Non copiare la pagina in un'altra cartella: lontano da `DOC_FLOTTE` i PDF non si trovano (resta il tasto 🌐 SharePoint).
+2. Fai **doppio clic su `DBFlotte1000.html`**. La prima volta la pagina chiede di **scegliere la cartella `DB_ETR1000`** (quella che contiene la pagina, il file Excel e `DOC_FLOTTE`): conferma con *Visualizza file*. Edge e Chrome la ricordano: le volte successive la pagina si apre da sola (o basta **↻ Riapri**). Con il pulsante **📂** in alto si sceglie un'altra cartella o un altro file Excel.
+   - Puoi anche creare un **collegamento** al file e metterlo dove preferisci: la pagina legge sempre la cartella scelta.
 3. Se si apre con un programma sbagliato: clic destro → **Apri con** → **Microsoft Edge** (o Chrome/Firefox).
    - La barra degli indirizzi deve iniziare con **`file:///C:/…`**. Se inizia con `https://…sharepoint.com` o `blob:` stai guardando un'anteprima web (vedi 1.3).
 4. In alto a destra controlla la **data dei dati** (*«Dati del … · aggiornati il … · AI: N concetti»*).
@@ -61,9 +65,16 @@ Per il **developer**:
 
 Il file Excel si apre con doppio clic, in **sola lettura** o *Visualizzazione protetta*: non serve abilitare la modifica.
 
-### 1.3 Errore «Failed to execute 'replaceState' on 'History'» (pagina aperta in SharePoint / OneDrive)
+### 1.3 Pagina aperta da SharePoint nel browser (anteprima web)
 
-Se compare un errore simile a:
+Aprendo `DBFlotte1000.html` da SharePoint / OneDrive / Teams nel browser la pagina si avvia in un'**anteprima protetta** che non può leggere da sola i file di SharePoint né mostrare i PDF con il visualizzatore del browser (riquadro grigio). La pagina lo riconosce e:
+
+- chiede di scegliere la cartella **`DB_ETR1000` sincronizzata sul PC** (oppure il solo file Excel: i PDF si aprono allora su SharePoint con 🌐);
+- mostra i PDF con il **visualizzatore integrato** (📄 *PDF: integrato*), che funziona anche nell'anteprima.
+
+Se la pagina è aperta direttamente dal sito SharePoint (stessa origine), legge da sola il file Excel e i PDF della sua cartella. Per l'uso quotidiano resta consigliato il **doppio clic** dalla cartella sincronizzata.
+
+Con le versioni precedenti della pagina poteva comparire un errore simile a:
 
 ```
 Errore: Failed to execute 'replaceState' on 'History': A history state object with URL
@@ -79,7 +90,7 @@ significa che la pagina è stata aperta **dentro l'anteprima web** di SharePoint
 2. **sincronizza la cartella SharePoint** del DB Flotte con OneDrive, come descritto in 1.2;
 3. apri `DBFlotte1000.html` con **doppio clic** da *Esplora file* (indirizzo `file:///…`).
 
-Dalla versione attuale la pagina riconosce da sola questa situazione: invece dell'errore mostra un **banner giallo «Stai guardando un'anteprima»** con gli stessi passi.
+La pagina attuale non dà più questo errore: nell'anteprima chiede la cartella sincronizzata (vedi sopra).
 
 ### 1.4 Usare l'AI di Chiedi
 
@@ -108,14 +119,16 @@ La pagina offline contiene tutta l'AI (comprensione della domanda, conoscenza ap
 |---|---|
 | Errore *replaceState… origin 'null'* o banner *«Stai guardando un'anteprima»* | Vedi [1.3](#13-errore-failed-to-execute-replacestate-on-history-pagina-aperta-in-sharepoint--onedrive): scarica la cartella e apri la pagina dal PC |
 | La pagina si apre in Blocco note o in un altro programma | Clic destro su `AskTrainMind.html` → **Apri con** → **Microsoft Edge** |
-| Un PDF dice «file non trovato» o resta bianco | Apri la pagina dalla cartella SharePoint sincronizzata che contiene `DOC_FLOTTE` (o da un collegamento ad essa), non da una copia. Con 🌐 apri il PDF su SharePoint in una nuova scheda |
+| Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file indicato nel file Excel non è (ancora) in `DOC_FLOTTE`: caricalo nel percorso mostrato (elenco completo in `MemoryDBFlotte1000.html` → 🔍 *Verifica la cartella*). Con 🌐 lo apri su SharePoint |
+| Il PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
+| «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **0D** e ricopia il file |
 | Pagina bianca o pulsanti che non rispondono | Usa una versione recente di Edge, Chrome o Firefox (non Internet Explorer); ricarica con **F5** |
 | `AVVIA_WEB.bat` è bloccato dai criteri aziendali o Python non è installato | Apri direttamente `User\AskTrainMind.html` (o l'ultima `dist\<data>\DBFlotte1000.html`) con doppio clic |
 | La pagina è lenta ad aprirsi la prima volta | È normale (circa 10 MB con dati e testo dei documenti): attendi qualche secondo |
 | Excel chiede di «Abilitare la modifica» | Non serve: il file è in sola consultazione |
 | I dati sembrano vecchi | Guarda la data in alto a destra e chiedi al developer la cartella aggiornata |
 
-**Cosa non fare:** non usare `AVVIA_DEVELOPER.bat` né i file `.py` (sono strumenti del developer); non modificare né rinominare i file di `User` (vengono rigenerati); non spostare la pagina fuori dalla cartella che contiene `DOC_FLOTTE` (usa un collegamento).
+**Cosa non fare:** non usare `AVVIA_DEVELOPER.bat` né i file `.py` (sono strumenti del developer); non modificare né rinominare i file di `User` (vengono rigenerati); non eliminare il foglio nascosto `_ATM_WEB` del file Excel (contiene i dati della pagina).
 
 ---
 
@@ -136,7 +149,8 @@ AskTrainMind mostra il **DB Flotte ETR1000** (funzioni, requisiti e documenti FR
 
 #### 1. 🚀 Come si apre
 
-- Apri la cartella **User** e fai **doppio clic su `AskTrainMind.html`**, oppure fai doppio clic su **`AVVIA_WEB.bat`** nella cartella del programma: crea la pagina aggiornata `dist\<data>\DBFlotte1000.html` dal file Excel del progetto (serve Python; senza Python apre l'ultima pagina già creata). La pagina si apre nel browser (Edge, Chrome o Firefox). **Non serve installare nulla e non serve Internet.**
+- **DBFlotte1000.html** (cartella `DB_ETR1000` sincronizzata con OneDrive): fai **doppio clic**; la prima volta scegli la cartella **DB_ETR1000** (quella con il file Excel e **DOC_FLOTTE**) e conferma *Visualizza file*. Edge e Chrome la ricordano. La pagina legge il file Excel della cartella (se sono più d'uno chiede quale) e i PDF di DOC_FLOTTE; **📂** in alto cambia cartella o file. Aperta da **SharePoint nel browser** chiede la cartella sincronizzata e mostra i PDF con il visualizzatore integrato. **Non serve installare nulla e non serve Internet.**
+- In alternativa apri la cartella **User** e fai **doppio clic su `AskTrainMind.html`** (pagina con i dati incorporati).
 - Nella stessa cartella trovi il **file Excel** DB Flotte all'ultimo aggiornamento.
 - In alto a destra c'è la data dei dati, per esempio *«Dati del 18/11/2026 · aggiornati il 18/11/2026 · AI: 206 concetti»*. Il developer rigenera la pagina dopo ogni aggiornamento.
 - I PDF si vedono dentro la pagina, letti dalla cartella **`DOC_FLOTTE`** accanto alla pagina (cartella SharePoint sincronizzata): apri la pagina da lì o da un collegamento ad essa.
@@ -325,8 +339,10 @@ A sinistra trovi le **domande suggerite** e la **cronologia** delle tue domande 
 
 | Problema | Soluzione |
 |---|---|
-| Errore *«Failed to execute 'replaceState' on 'History'… origin 'null'»*, oppure banner giallo *«Stai guardando un'anteprima»* | Hai aperto la pagina nell'**anteprima di SharePoint / OneDrive / Teams / Outlook**: lì la pagina non può funzionare. Sincronizza la cartella SharePoint del DB Flotte con OneDrive e apri `DBFlotte1000.html` con **doppio clic** da *Esplora file* (vedi *Come si apre*). |
-| Un PDF dice «file non trovato» o resta bianco | La pagina deve essere aperta dalla cartella SharePoint sincronizzata che contiene **DOC_FLOTTE** (o da un collegamento ad essa). Con 🌐 apri il PDF su SharePoint. Se il documento manca nella cartella, segnalalo al developer. |
+| Errore *«Failed to execute 'replaceState'…»* o PDF grigi nell'**anteprima di SharePoint / OneDrive / Teams** | Usa la versione attuale di `DBFlotte1000.html`: nell'anteprima chiede la cartella **DB_ETR1000** sincronizzata e mostra i PDF con il visualizzatore integrato. Per l'uso quotidiano aprila con **doppio clic** da *Esplora file*. |
+| Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file non è ancora stato caricato nel percorso indicato (elenco in **MemoryDBFlotte1000.html**): segnalalo al developer. Con 🌐 apri il PDF su SharePoint. |
+| Un PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
+| Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce 0D e ricopia il file |
 | I PDF non si vedono affiancati | Allarga la finestra oppure scegli 1 o 2 colonne; con ↗ apri il PDF in una nuova scheda |
 | Il browser mostra un avviso sui contenuti locali | Consenti il contenuto: la pagina funziona senza Internet e non invia dati |
 | I dati sembrano vecchi | Controlla la data in alto a destra e chiedi al developer di aggiornare la cartella User |
@@ -414,7 +430,8 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
   ── AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)
     0) OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG
    0C) OPZIONE 0 CREA DB CONFIG: crea solo la memoria Codice/Rev del foglio CONFIG
-   0W) Crea solo la pagina web DBFlotte1000.html dal file Excel attuale (come AVVIA_WEB.bat)
+   0W) Crea la pagina web DBFlotte1000.html (UNA SOLA VOLTA) e MemoryDBFlotte1000.html
+   0D) Scrivi nel file Excel i dati della pagina DBFlotte1000.html e aggiorna MemoryDBFlotte1000.html
     1) Analisi completa FRS: sintesi AI delle funzioni + estrazione e confronto requisiti
 
   ── ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)
@@ -441,15 +458,22 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 
 - `h N` descrive la voce N; `python asktrainmind_dev.py --run N` la esegue direttamente; `q` esce
   (la voce `0` è ora l'OPZIONE 0 TOTAL). Le voci si possono scrivere in minuscolo (`0c` = `0C`).
-- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 0, 0C, 0W e 1.
+- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 0, 0C, 0W, 0D e 1.
 - **Voce 0** (`python opzione0.py`): aggiornamento incrementale del solo file Excel dopo una modifica di Codice
   o Rev nel foglio CONFIG (nessuna pagina web); la nuova memoria del foglio CONFIG viene salvata solo se tutti
   gli step terminano con esito positivo. **Voce 0C** (`python opzione0.py --crea-db-config`): crea solo la
   memoria, quando vuoi. Entrambe sono descritte in
   [OPZIONE 0 — aggiornamento incrementale](#opzione-0--aggiornamento-incrementale-dal-foglio-config).
-- **Voce 0W** (`python opzione0.py --web`, uguale ad `AVVIA_WEB.bat`): crea **solo** la pagina
-  `dist/<AAAA-MM-GG>/DBFlotte1000.html` (con la copia del file Excel) dal file Excel attuale del progetto e la
-  apre nel browser, senza eseguire l'OPZIONE 0 (`--no-open` per non aprirla).
+- **Voce 0W** (`python opzione0.py --web`, uguale ad `AVVIA_WEB.bat`), **da usare una sola volta**: crea in
+  `dist/<AAAA-MM-GG>/` la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF
+  integrato pdf.js, **senza dati**), `MemoryDBFlotte1000.html`, la copia del file Excel con i dati della pagina
+  e `LEGGIMI.txt`, poi apre la pagina (`--no-open` per non aprirla). Se manca la memoria del foglio CONFIG la crea.
+- **Dati della pagina nel file Excel** (`web_data.py`): le voci **0** (STEP 5), **0C**, **1** (e le altre analisi
+  che modificano il file) e **0D** (`python opzione0.py --web-data`) scrivono nel foglio nascosto (*veryHidden*)
+  `_ATM_WEB` del file Excel i dati calcolati per la pagina (compressi) e un'impronta dei fogli CONFIG, Funzioni e
+  Requisiti: la pagina li legge dal file Excel della sua cartella e avvisa se i fogli sono cambiati dopo.
+  Le stesse voci aggiornano `MemoryDBFlotte1000.html` (`memory_page.py`): DOC ID, tipo, configurazione, Codice,
+  Rev, percorso atteso `DOC_FLOTTE/...` e stato del PDF, con il pulsante 🔍 *Verifica la cartella*.
 - **Console più leggibile**: ogni opzione si apre con un riquadro titolo, gli step con un riquadro
   «Cosa succede in questo step» ed elenchi puntati. Le righe di log hanno il formato `HH:MM:SS │ messaggio`
   (le righe successive sono allineate sotto `│`); gli avvisi sono in **magenta** con ⚠, gli errori in
