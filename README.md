@@ -35,7 +35,7 @@ La pagina e il file Excel stanno nella **cartella SharePoint del DB Flotte** (es
 ```
 DB_ETR1000/
 ├── DBFlotte1000.html                         ← la pagina da aprire: legge il file Excel e i PDF della sua cartella
-├── MemoryDBFlotte1000.html                   ← memoria del foglio CONFIG, solo testo (riferimento della voce 0)
+├── MemoryDBFlotte1000.html                   ← memoria del foglio CONFIG, solo testo (riferimento della voce A)
 ├── DB Flotte ETR1000 Ver_2.2.xlsx            ← il file Excel (fogli CONFIG, Funzioni, Requisiti + dati della pagina)
 └── DOC_FLOTTE/                               ← i documenti mostrati dalla pagina
     ├── VZI_Base/CONFIG/  FRS · FS · FPD · WT · EPL · ICD · GVD
@@ -47,10 +47,11 @@ DB_ETR1000/
 
 Per il **developer**:
 
-- **PRIMO UTILIZZO** (file Excel nuovo): voce **1** → voce **0C** (memoria del foglio CONFIG, `MemoryDBFlotte1000.html` e dati della pagina nel file Excel) → voce **0W** (crea `DBFlotte1000.html`, **una sola volta**); poi copia file Excel, le due pagine e i PDF in `DB_ETR1000`;
-- **AGGIORNAMENTO** (la pagina non va rigenerata): copia in locale il file Excel, aggiorna il foglio *CONFIG* e i PDF in `DOC_FLOTTE`, voce **0** (OPZIONE 0 TOTAL) → voce **0C**; poi copia il file Excel (anche con un nome nuovo) e `MemoryDBFlotte1000.html` in `DB_ETR1000`.
+- **AGGIORNAMENTO** (la pagina non va rigenerata): copia in locale il file Excel, aggiorna il foglio *CONFIG* e i PDF in `DOC_FLOTTE`, poi voce **A**: aggiorna Funzioni e Requisiti dei documenti cambiati, memoria e dati della pagina, e copia file Excel e `MemoryDBFlotte1000.html` in `DB_ETR1000`;
+- **PRIMO UTILIZZO** (file Excel nuovo): voce **P** (analisi completa, memoria, dati della pagina e `DBFlotte1000.html`); poi carica i PDF in `DB_ETR1000/DOC_FLOTTE`.
 
-La procedura passo per passo è in **[USER.md](USER.md)**. Se il file Excel viene modificato a mano dopo l'ultimo calcolo dei dati, la pagina lo segnala con un avviso giallo (*esegui la voce 0C o 0D*).
+**Quale voce usare in ogni situazione: [GUIDA_AGGIORNAMENTO.html](GUIDA_AGGIORNAMENTO.html)** (guida visiva, anche in [PDF](GUIDA_AGGIORNAMENTO.pdf); dal menu developer: voce **G**).
+La procedura passo per passo è in **[USER.md](USER.md)**. Se il file Excel viene modificato a mano dopo l'ultimo calcolo dei dati, la pagina lo segnala con un avviso giallo (*esegui la voce A o D*).
 
 ### 1.2 Primo avvio
 
@@ -120,7 +121,7 @@ La pagina offline contiene tutta l'AI (comprensione della domanda, conoscenza ap
 | La pagina si apre in Blocco note o in un altro programma | Clic destro su `AskTrainMind.html` → **Apri con** → **Microsoft Edge** |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file indicato nel file Excel non è (ancora) in `DOC_FLOTTE`: caricalo nel percorso mostrato (`DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<Codice>.pdf`). Con 🌐 lo apri su SharePoint |
 | Il PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
-| «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **0C** (o **0D**) e ricopia il file |
+| «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **D** (o **P** se Funzioni e Requisiti sono vuoti) e ricopia il file |
 | Pagina bianca o pulsanti che non rispondono | Usa una versione recente di Edge, Chrome o Firefox (non Internet Explorer); ricarica con **F5** |
 | `AVVIA_WEB.bat` è bloccato dai criteri aziendali o Python non è installato | Apri direttamente `User\AskTrainMind.html` (o l'ultima `dist\<data>\DBFlotte1000.html`) con doppio clic |
 | La pagina è lenta ad aprirsi la prima volta | È normale (circa 10 MB con dati e testo dei documenti): attendi qualche secondo |
@@ -341,7 +342,7 @@ A sinistra trovi le **domande suggerite** e la **cronologia** delle tue domande 
 | Errore *«Failed to execute 'replaceState'…»* o PDF grigi nell'**anteprima di SharePoint / OneDrive / Teams** | Usa la versione attuale di `DBFlotte1000.html`: nell'anteprima chiede la cartella **DB_ETR1000** sincronizzata e mostra i PDF con il visualizzatore integrato. Per l'uso quotidiano aprila con **doppio clic** da *Esplora file*. |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file non è ancora stato caricato nel percorso indicato (elenco in **MemoryDBFlotte1000.html**): segnalalo al developer. Con 🌐 apri il PDF su SharePoint. |
 | Un PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
-| Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce 0C (o 0D) e ricopia il file |
+| Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce A (se ha cambiato il foglio CONFIG) o D e ricopia il file |
 | I PDF non si vedono affiancati | Allarga la finestra oppure scegli 1 o 2 colonne; con ↗ apri il PDF in una nuova scheda |
 | Il browser mostra un avviso sui contenuti locali | Consenti il contenuto: la pagina funziona senza Internet e non invia dati |
 | I dati sembrano vecchi | Controlla la data in alto a destra e chiedi al developer di aggiornare la cartella User |
@@ -426,13 +427,17 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 **terminale developer**:
 
 ```
-  ── AGGIORNAMENTO DB FLOTTE (OPZIONE 0 dal foglio CONFIG, pagina web, analisi completa FRS)
+  ── AGGIORNAMENTO DB FLOTTE — scegli la tua situazione (guida: voce G)
+    A) AGGIORNA: ho cambiato Codice/Rev nel foglio CONFIG e i PDF → aggiorno Funzioni, Requisiti e pagina
+    P) PRIMO UTILIZZO: file Excel con Funzioni e Requisiti mai compilati → analisi completa + pagina web
+    D) Riscrivi solo i DATI della pagina web nel file Excel (Excel modificato a mano, o era aperto)
+    W) Ricrea la pagina DBFlotte1000.html (solo se l'hai persa: non contiene dati)
+    G) Apri la GUIDA visiva: quale voce usare in ogni situazione
+
+  ── AGGIORNAMENTO DB FLOTTE — voci avanzate (singoli passi)
     1) Analisi completa FRS: sintesi AI delle funzioni + estrazione e confronto requisiti
-    0) OPZIONE 0 TOTAL: aggiorna il file Excel DB Flotte dopo una modifica di Codice/Rev nel foglio CONFIG
-   0C) OPZIONE 0 CREA DB CONFIG: memoria del foglio CONFIG + MemoryDBFlotte1000.html + dati della pagina web
-   0W) Crea la pagina web DBFlotte1000.html (UNA SOLA VOLTA)
-   0M) Crea solo la pagina MemoryDBFlotte1000.html (memoria del foglio CONFIG, solo testo)
-   0D) Scrivi nel file Excel solo i dati della pagina DBFlotte1000.html
+   0C) Avanzata: salva il foglio CONFIG attuale come memoria + dati della pagina (senza ricalcolare)
+   0M) Avanzata: ricrea solo MemoryDBFlotte1000.html dalla memoria salvata
 
   ── ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)
     2) Ricostruisci l'indice delle funzioni dai PDF FRS
@@ -456,30 +461,39 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
    14) Apri l'anteprima web developer (server locale, con AI Ollama e ricerca nei PDF)
 ```
 
-- `h N` descrive la voce N; `python asktrainmind_dev.py --run N` la esegue direttamente; `q` esce
-  (la voce `0` è ora l'OPZIONE 0 TOTAL). Le voci si possono scrivere in minuscolo (`0c` = `0C`).
-- **Sezione «AGGIORNAMENTO DB FLOTTE»**: raccoglie a parte le voci 1, 0, 0C, 0W, 0M e 0D, nell'ordine d'uso
-  (PRIMO UTILIZZO: 1 → 0C → 0W; AGGIORNAMENTO: 0 → 0D; vedi [USER.md](USER.md)).
-- **Voce 0** (`python opzione0.py`): aggiornamento incrementale del solo file Excel dopo una modifica di Codice
-  o Rev nel foglio CONFIG. Lo STEP 0 confronta il foglio CONFIG con la memoria più recente fra
-  `db_config/config_db.json` e le copie di `MemoryDBFlotte1000.html` (`config_db.reference()`); la nuova
-  memoria (JSON e `MemoryDBFlotte1000.html`) viene salvata solo se tutti gli step terminano con esito positivo. Descritta in
-  [OPZIONE 0 — aggiornamento incrementale](#opzione-0--aggiornamento-incrementale-dal-foglio-config).
-- **Voce 0C** (`python opzione0.py --crea-db-config`): salva la memoria del foglio CONFIG, crea
-  `MemoryDBFlotte1000.html` (`memory_page.py`, in `dist/<data>/` e `db_config/`: copia di solo testo del foglio
-  CONFIG, con la memoria anche in JSON nel blocco `<script id="atm-config-memory">`) e
-  scrive nel foglio nascosto (*veryHidden*) `_ATM_WEB` del file Excel i dati calcolati per la pagina
-  (`web_data.py`, compressi) con un'impronta dei fogli CONFIG, Funzioni e Requisiti: la pagina li legge dal
-  file Excel della sua cartella e avvisa se i fogli sono cambiati dopo.
-- **Voce 0W** (`python opzione0.py --web`, uguale ad `AVVIA_WEB.bat`), **da usare una sola volta**: crea in
-  `dist/<AAAA-MM-GG>/` solo la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF
-  integrato pdf.js, **senza dati**) e `LEGGIMI.txt`, poi la apre (`--no-open` per non aprirla). Non modifica il
-  file Excel e richiede pochi secondi.
-- **Voce 0M** (`python opzione0.py --memory`): crea solo `MemoryDBFlotte1000.html` dalla memoria salvata.
-- **Voce 0D** (`python opzione0.py --web-data`): scrive solo i dati della pagina nel file Excel (come la parte
-  finale della voce 0C), per esempio dopo la voce 0, se alla fine della voce 0C il file era aperto in Excel o
-  per riprendere un calcolo interrotto.
-- **Avanzamento e ripresa**: le voci 0, 0C, 0D e 1 mostrano percentuale e tempo stimato (`progress.py`). Le
+- `h N` descrive la voce N; `python asktrainmind_dev.py --run N` la esegue direttamente; `q` esce. Le voci si
+  possono scrivere in minuscolo (`a` = `A`, `0c` = `0C`). Le vecchie voci `0`, `0D` e `0W` sono alias di
+  `A`, `D` e `W`.
+- **Sezione «AGGIORNAMENTO DB FLOTTE»**: le voci sono organizzate per **situazione** (guida visiva
+  [GUIDA_AGGIORNAMENTO.html](GUIDA_AGGIORNAMENTO.html), voce **G**; procedura in [USER.md](USER.md)).
+- **Voce A** (`python opzione0.py`, o `--aggiorna`): chiede il file Excel da aggiornare (`choose_excel()`,
+  salvato in `config_overrides.json` come `EXCEL_PATH`), legge il foglio CONFIG, mostra il riferimento scelto da
+  `config_db.reference()` (la memoria più recente fra `db_config/config_db.json` e le copie di
+  `MemoryDBFlotte1000.html`) e l'elenco dei documenti cambiati. **S** procede, **E** sceglie un altro
+  riferimento (memorie salvate, `config_db_prev.json` o un file Excel precedente in
+  `DB_FLOTTE HISTORY OPZ. 0/`, `_OLD/` o nella cartella del file Excel); se non c'è nessuna memoria, **G**
+  salva solo memoria e dati (Funzioni e Requisiti già aggiornati). Poi esegue l'OPZIONE 0 TOTAL (STEP 0-5,
+  vedi [OPZIONE 0](#opzione-0--aggiornamento-incrementale-dal-foglio-config)), scrive i dati della pagina e
+  propone di copiare file Excel e `MemoryDBFlotte1000.html` nella cartella sincronizzata.
+- **Voce P** (primo utilizzo): sceglie il file Excel (`opzione0.py --scegli-excel`), esegue l'analisi completa
+  (`funzioni_ai_filter.py --mode 1`), poi `opzione0.py --primo` (pagina `DBFlotte1000.html`, memoria e dati
+  della pagina, copia nella cartella sincronizzata).
+- **Voce D** (`python opzione0.py --web-data`, ex 0D): scrive solo i dati della pagina nel file Excel, per
+  esempio se il file era aperto alla fine della voce A, dopo modifiche a mano o per riprendere un calcolo
+  interrotto.
+- **Voce W** (`python opzione0.py --web`, ex 0W, uguale ad `AVVIA_WEB.bat`): crea in `dist/<AAAA-MM-GG>/` solo
+  la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF integrato pdf.js,
+  **senza dati**) e `LEGGIMI.txt`, poi la apre (`--no-open` per non aprirla). Non modifica il file Excel.
+- **Voce G**: apre `GUIDA_AGGIORNAMENTO.html`.
+- **Voce avanzata 0C** (`python opzione0.py --crea-db-config`): salva il foglio CONFIG attuale come memoria
+  **senza ricalcolare** Funzioni e Requisiti, crea `MemoryDBFlotte1000.html` (`memory_page.py`, in
+  `dist/<data>/` e `db_config/`, con la memoria anche in JSON nel blocco `<script id="atm-config-memory">`) e
+  scrive nel foglio nascosto (*veryHidden*) `_ATM_WEB` i dati della pagina (`web_data.py`, compressi) con
+  un'impronta dei fogli CONFIG, Funzioni e Requisiti. Se il foglio CONFIG è diverso dalla memoria avvisa e
+  chiede conferma, perché dopo la voce A non vedrebbe più i documenti cambiati.
+- **Voce avanzata 0M** (`python opzione0.py --memory`): crea solo `MemoryDBFlotte1000.html` dalla memoria
+  salvata. `python opzione0.py --total` esegue la sola OPZIONE 0 TOTAL senza dati della pagina.
+- **Avanzamento e ripresa**: le voci A, P, D, 0C e 1 mostrano percentuale e tempo stimato (`progress.py`). Le
   spiegazioni AI delle differenze fra requisiti (l'unica parte dei dati della pagina che usa il modello) sono
   prima raccolte, poi calcolate in parallelo (`LLM_PARALLEL_WORKERS`) e salvate man mano in
   `req_concept_cache.json`, riusando quelle già scritte nel foglio Requisiti e quelle con gli stessi testi.
@@ -547,7 +561,7 @@ la spiegazione nell'anteprima web serve [Ollama](https://ollama.com) con il mode
 | `requisiti_sorter.py` | Ordina i blocchi del foglio Requisiti come i FUNC ID del foglio Funzioni |
 | `old_archive.py` | Copia la versione precedente del file Excel in `_OLD/<data>_Opzione_<N>/` con `RICHIESTA.txt` |
 | `run_options.py` | Parametri dell'opzione 1, file RESULTS (DB non modificato), elenco celle aggiornate, commenti "Not updated" |
-| `opzione0.py` | Voci 0, 0C, 0W, 0M e 0D: OPZIONE 0 TOTAL (STEP 0-5, solo file Excel), OPZIONE 0 CREA DB CONFIG (memoria + `MemoryDBFlotte1000.html` + dati della pagina), sola pagina web (`--web`, usato da `AVVIA_WEB.bat`), sola pagina memoria (`--memory`), soli dati (`--web-data`) |
+| `opzione0.py` | Voci A, P, D, W, 0C e 0M: AGGIORNA (OPZIONE 0 TOTAL STEP 0-5 + dati della pagina + copia), PRIMO UTILIZZO (`--primo`), OPZIONE 0 CREA DB CONFIG (`--crea-db-config`), sola pagina web (`--web`, usato da `AVVIA_WEB.bat`), sola pagina memoria (`--memory`), soli dati (`--web-data`) |
 | `config_db.py` | Memoria «FOGLIO CONFIG CODICE-REV FRS PER CONFIGURAZIONE» (`db_config/`), confronto fra versioni, ricerca dei file nelle cartelle `<configurazione>/CONFIG/<tipo>` |
 | `rif_pagina.py` | Calcolo del "Rif. Pagina" dall'indice dei PDF (opzione 3 e inizio opzione 1) |
 | `app_logging.py` | Log unico `asktrainmind.log` condiviso da tutto il codice (anche storico e script di debug), troncato automaticamente |
@@ -645,18 +659,19 @@ commento in A1. Nell'opzione 1 le celle fuori ambito ricevono il commento
 Quando aggiorni nel foglio **CONFIG** il **Codice** (colonne con «File/Codice» o «Codice» in riga 3) o la
 **Rev** (colonne con «Rev» in riga 3) di un documento per una configurazione (riga 1: `VZI_Base`, `VZI-6_R1`…),
 l'**OPZIONE 0 TOTAL** aggiorna solo le funzioni e i requisiti toccati da quel documento. Aggiorna **solo il file
-Excel** del DB Flotte: al termine esegui la voce **0C** (memoria, `MemoryDBFlotte1000.html` e dati della pagina `DBFlotte1000.html`, che non va rigenerata; vedi [USER.md](USER.md)). Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
+Excel** del DB Flotte; la voce **A** la esegue e subito dopo scrive i dati della pagina `DBFlotte1000.html` (che non va rigenerata; vedi [USER.md](USER.md) e [GUIDA_AGGIORNAMENTO.html](GUIDA_AGGIORNAMENTO.html)). Tutte le richieste all'utente compaiono nella console in **giallo**: dicono cosa fare nel file Excel e
 come confermare.
 
 | Voce | Comando | Cosa fa |
 |---|---|---|
-| **0** OPZIONE 0 TOTAL | `python opzione0.py` | esegue gli STEP 0-5 descritti sotto |
-| **0C** OPZIONE 0 CREA DB CONFIG | `python opzione0.py --crea-db-config` | legge il foglio CONFIG e salva la memoria, crea `MemoryDBFlotte1000.html` e scrive i dati della pagina nel file Excel (foglio nascosto `_ATM_WEB`; i fogli del DB non cambiano) |
-| **0W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | crea solo `dist/<data>/DBFlotte1000.html`, una sola volta |
-| **0M** pagina memoria | `python opzione0.py --memory` | crea solo `MemoryDBFlotte1000.html` dalla memoria salvata |
-| **0D** dati della pagina | `python opzione0.py --web-data` | scrive solo i dati della pagina nel file Excel |
+| **A** AGGIORNA | `python opzione0.py` | verifiche iniziali, STEP 0-5 descritti sotto, dati della pagina, copia nella cartella sincronizzata |
+| solo OPZIONE 0 TOTAL | `python opzione0.py --total` | solo gli STEP 0-5 (senza dati della pagina) |
+| **0C** (avanzata) | `python opzione0.py --crea-db-config` | legge il foglio CONFIG e salva la memoria, crea `MemoryDBFlotte1000.html` e scrive i dati della pagina nel file Excel (foglio nascosto `_ATM_WEB`; i fogli del DB non cambiano) |
+| **W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | crea solo `dist/<data>/DBFlotte1000.html`, una sola volta |
+| **0M** (avanzata) | `python opzione0.py --memory` | crea solo `MemoryDBFlotte1000.html` dalla memoria salvata |
+| **D** dati della pagina | `python opzione0.py --web-data` | scrive solo i dati della pagina nel file Excel |
 
-**Storico «DB_FLOTTE HISTORY OPZ. 0».** All'avvio delle voci **0** e **0C** il file Excel del DB Flotte viene
+**Storico «DB_FLOTTE HISTORY OPZ. 0».** All'avvio delle voci **A** e **0C** il file Excel del DB Flotte viene
 copiato in `DB_FLOTTE HISTORY OPZ. 0/<AAAA-MM-GG_hh-mm-ss>/` (cartella nel progetto). Se l'opzione termina
 con successo la copia resta (è lo stato del DB *prima* dell'esecuzione, utile per tornare indietro); se
 l'opzione viene interrotta (**q**, Ctrl+C) o termina con errori, la copia e la sua cartella vengono
@@ -670,7 +685,7 @@ risulta **cambiato** se, per una configurazione, il Codice o la Rev sono diversi
 Conta anche un documento aggiunto o tolto.
 
 **STEP 0 · Memoria.** Come prima operazione il programma legge la tabella attuale dal foglio CONFIG (come la
-voce 0C) e la tiene da parte come **nuova memoria**, senza ancora salvarla; poi la confronta con la memoria
+voce 0C; con la voce A l'ha già letta nelle verifiche iniziali) e la tiene da parte come **nuova memoria**, senza ancora salvarla; poi la confronta con la memoria
 salvata ed elenca i documenti cambiati. La nuova memoria viene salvata solo allo STEP 5, cioè solo se **tutti**
 gli step terminano con esito positivo.
 - Alla **prima esecuzione**, se non c'è ancora una memoria, la crea come riferimento, non modifica il DB e
@@ -744,12 +759,12 @@ interrotta e ogni cella *Funzioni AI* del CASO 3 risulta compilata (non vuota, s
 `[Testo non estratto…]` o `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO`). Le celle ricompilate di documenti non
 aggiornati che restano vuote vengono solo segnalate.
 
-**STEP 5 · Chiusura.** Il file Excel è già aggiornato; poi si esegue la voce **0C**. La
+**STEP 5 · Chiusura.** Il file Excel è già aggiornato; la voce A poi scrive i dati della pagina. La
 nuova memoria del foglio CONFIG letta allo STEP 0 viene salvata e diventa il riferimento; il riepilogo elenca
 i casi, i requisiti puliti e le X rosse ancora da sanare.
 
 > Se interrompi l'opzione, rispondendo **q** o con Ctrl+C, o se uno step termina con errori, la memoria **non**
-> viene aggiornata: devi ripartire da capo con la voce 0, gli stessi documenti risultano ancora cambiati e
+> viene aggiornata: devi ripartire da capo con la voce A, gli stessi documenti risultano ancora cambiati e
 > vengono rielaborati. La versione
 > precedente del file Excel viene archiviata in `_OLD/` come per le altre opzioni.
 

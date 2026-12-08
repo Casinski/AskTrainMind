@@ -1,8 +1,8 @@
-/* AskTrainMind — avvio della pagina DBFlotte1000.html (creata UNA volta con la voce 0W).
+/* AskTrainMind — avvio della pagina DBFlotte1000.html (creata UNA volta con la voce P o W).
    La pagina non contiene i dati: all'apertura legge il file Excel del DB Flotte che sta nella
    sua stessa cartella (DB_ETR1000) e i PDF della cartella DOC_FLOTTE accanto.
    I dati sono nel foglio nascosto «_ATM_WEB» del file Excel (scritto dal programma con le
-   voci 0C / 0D, vedi web_data.py e USER.md); la pagina:
+   voci A / P / D, vedi web_data.py e USER.md); la pagina:
      • ottiene il file Excel: cartella scelta dall'utente (ricordata per le aperture successive),
        file Excel scelto o trascinato, oppure SharePoint (pagina aperta dal sito, stessa origine);
      • se nella cartella ci sono più file Excel chiede quale usare;
@@ -620,7 +620,7 @@ async function run(src) {
   }
 }
 function noDataHelp() {
-  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>0C</b>, dopo la voce 1 o la voce 0; oppure voce <b>0D</b>). Poi copia il file Excel aggiornato in questa cartella.</div>`;
+  return `<div class="as-note">I dati della pagina si scrivono nel file Excel con il programma AskTrainMind (menu developer: voce <b>A</b> dopo aver aggiornato il foglio CONFIG, voce <b>P</b> al primo utilizzo, oppure voce <b>D</b>). Poi copia il file Excel aggiornato in questa cartella.</div>`;
 }
 
 async function start(res, src) {
@@ -660,7 +660,7 @@ async function start(res, src) {
   }
   if (res.changed.length) {
     notes.push(`⚠️ Il file <b>${esc(res.name)}</b> è stato modificato (fogli ${res.changed.map(s => "<b>" + esc(s) + "</b>").join(", ")}) dopo l'ultimo aggiornamento dei dati della pagina
-      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>0C</b> (o 0D) del programma sul file e ricopialo qui.`);
+      (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>A</b> del programma (se hai cambiato il foglio CONFIG) oppure la voce <b>D</b>, poi ricopia qui il file.`);
   }
   // meta: file effettivamente letto
   const m = S.meta;

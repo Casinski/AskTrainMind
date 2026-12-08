@@ -910,7 +910,7 @@ OPZIONE0_PAGE_NAME = "DBFlotte1000.html"
 # attesi in DOC_FLOTTE (memory_page.py): va copiata accanto a DBFlotte1000.html.
 MEMORY_PAGE_NAME = "MemoryDBFlotte1000.html"
 # Foglio nascosto (veryHidden) del file Excel con i dati per DBFlotte1000.html
-# (web_data.py): scritto dalle voci 0, 0C, 1 e 0D.
+# (web_data.py): scritto dalle voci A, P, D e 0C.
 WEB_DATA_SHEET = "_ATM_WEB"
 # Testi e colori delle celle "Funzioni AI" gestite dall'opzione 0
 FUNC_TXT_NOT_PRESENT = "FUNZIONE NON PRESENTE"
