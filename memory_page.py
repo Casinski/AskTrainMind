@@ -13,8 +13,8 @@ OPZIONE 0 TOTAL confronta il foglio CONFIG aggiornato con questa memoria
 (config_db.reference()): solo i documenti con Codice/Rev cambiati vengono
 rielaborati in Funzioni e Requisiti. Al termine la memoria viene riscritta.
 
-Si crea con la voce 0C (insieme ai dati della pagina), da sola con la voce
-0M, e alla fine di ogni OPZIONE 0 TOTAL riuscita: in dist/<AAAA-MM-GG>/ e in
+Si crea con le voci A e P (e con le voci avanzate 0C e 0M), alla fine di ogni
+aggiornamento riuscito: in dist/<AAAA-MM-GG>/ e in
 db_config/ (va copiata nella cartella sincronizzata accanto al file Excel).
 """
 from __future__ import annotations
@@ -103,7 +103,7 @@ def write(table: dict | None = None, out_dirs: list[Path] | None = None, progres
     """Scrive MemoryDBFlotte1000.html (default: dist/<oggi>/ e db_config/). Ritorna i file scritti."""
     table = table or config_db.reference()[0]
     if not table:
-        progress(f"  ⚠️ {PAGE_NAME} non creata: nessuna memoria del foglio CONFIG (usa la voce 0C).")
+        progress(f"  ⚠️ {PAGE_NAME} non creata: nessuna memoria del foglio CONFIG (usa la voce A o P).")
         return []
     if out_dirs is None:
         out_dirs = [Path(cfg.DIST_DIR) / datetime.now().strftime("%Y-%m-%d"), Path(cfg.CONFIG_DB_FILE).parent]

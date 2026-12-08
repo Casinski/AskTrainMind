@@ -14,6 +14,9 @@ _OLD/
 config_overrides.json
 !User/*.html
 
+# Guida visiva dell aggiornamento del DB Flotte (voce G del terminale developer)
+!GUIDA_AGGIORNAMENTO.html
+
 # Copie di sicurezza scritte dall'addestramento dell'AI
 knowledge/*.bak
 

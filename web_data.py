@@ -3,7 +3,7 @@ web_data.py
 -----------
 Dati della pagina web DBFlotte1000.html DENTRO il file Excel del DB Flotte.
 
-La pagina DBFlotte1000.html (voce 0W) si crea UNA sola volta: non contiene i
+La pagina DBFlotte1000.html (voce P o W) si crea UNA sola volta: non contiene i
 dati, li legge all'apertura dal file Excel che sta nella sua stessa cartella
 (DB_ETR1000, accanto a DOC_FLOTTE). I dati (Esplora, Chiedi, Guida, conoscenza
 dell'AI, indice del testo dei PDF) sono calcolati dal programma e salvati nel
@@ -17,8 +17,8 @@ calcolo: la pagina la ricalcola e avvisa se il file Excel è stato modificato a
 mano dopo l'ultimo aggiornamento dei dati (stesse regole in webapp/static/loader.js).
 
 Il foglio si scrive modificando direttamente il pacchetto .xlsx (gli altri
-fogli restano identici byte per byte). Aggiornamento con la voce 0C (memoria
-del foglio CONFIG) oppure da solo con la voce 0D:
+fogli restano identici byte per byte). Aggiornamento con le voci A / P (e 0C)
+oppure da solo con la voce D:
 
     python web_data.py [percorso.xlsx]
 """
@@ -330,7 +330,7 @@ def embed(xp: Path, data: dict, progress=print) -> dict:
         os.replace(tmp, xp)
     except PermissionError as exc:
         tmp.unlink(missing_ok=True)
-        raise ExcelBusy(f"{xp.name} è aperto in Excel (o bloccato da OneDrive): chiudilo e usa la voce 0D "
+        raise ExcelBusy(f"{xp.name} è aperto in Excel (o bloccato da OneDrive): chiudilo e usa la voce D "
                         "per scrivere i dati della pagina web.") from exc
     progress(f"  ✔ Dati della pagina web scritti nel foglio nascosto «{SHEET}» di {xp.name}: "
              f"{len(raw) / 1e6:.1f} MB di dati ({len(chunks)} celle)")

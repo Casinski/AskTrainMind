@@ -2,7 +2,7 @@
 progress.py
 -----------
 Percentuale di avanzamento e tempo stimato al termine per le voci lunghe del
-terminale developer (0, 0C, 0D, 1):
+terminale developer (A, P, D, 0C, 1):
 
     [ 37%] Differenze AI fra i requisiti: 120/325 · restano ~12 min
 
