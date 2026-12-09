@@ -58,10 +58,14 @@ documenti precedenti. Chiudi il file Excel, accendi Ollama ed esegui la **voce A
    ✔ già nel foglio Funzioni, ✚ nuove (si aggiungono con la voce 2), ✖ del foglio ma non trovate nell'indice.
 5. **Funzioni presenti nel foglio**, per la configurazione del documento (es. `VZI_Base`):
    - 5.1 vengono eliminati Rif. Pagina, «Funzioni AI» e le righe dei Requisiti del documento precedente;
-   - 5.2 viene calcolato il **nuovo Rif. Pagina**, scritto nel file e mostrato. **Pausa di controllo**: apri
-     il file Excel, verifica i riferimenti, correggi a mano quelli sbagliati, salva, chiudi e rispondi **S**;
-   - 5.3 CHECK delle funzioni aggiornate;
-   - 5.4 viene compilato «Funzioni AI» e vengono estratti i requisiti del documento nuovo e confrontati con
+   - 5.2 viene calcolato il **nuovo Rif. Pagina**, scritto nel file e mostrato. **Pausa: hai il pieno
+     controllo del file Excel** e il programma non sovrascrive quello che scrivi. Puoi correggere un Rif. Pagina,
+     scrivere tu «Funzioni AI» (es. *Funzione non presente*, *Documento illeggibile*: la funzione non viene
+     analizzata), lasciare vuoto il Rif. Pagina (→ FUNZIONE NON PRESENTE), togliere il link (→ LINK DOCUMENTALE
+     NON INSERITO). Quando hai finito salva, chiudi e rispondi **S**;
+   - 5.3 il programma legge le tue variazioni e mostra cosa analizzerà: solo le funzioni con link, Rif. Pagina
+     numerico e «Funzioni AI» **vuoto**;
+   - 5.4 per queste viene compilato «Funzioni AI» e vengono estratti i requisiti del documento nuovo e confrontati con
      le altre configurazioni: **nuovo requisito** → scritto e confrontato; **requisito sparito** → eliminato;
      **requisito ancora presente** → Description aggiornata e match ricalcolato. Nel foglio Requisiti restano
      solo righe del documento nuovo. La console mostra il confronto prima → ora.
@@ -78,8 +82,10 @@ precedente e tutto viene compilato con la logica standard.
 1. Scegli il file Excel (i PDF devono essere già in `DOC_FLOTTE`).
 2. Il programma calcola il Rif. Pagina di tutte le funzioni (come la voce 3).
 3. **Controlla sempre i riferimenti di pagina**: il programma elenca quelli vuoti o non numerici; correggi
-   nel file Excel anche quelli sbagliati, salva, chiudi e rispondi **S**.
-4. Compilazione di «Funzioni AI» e del foglio «Requisiti» (come la voce 1; Invio = parametri proposti).
+   nel file Excel anche quelli sbagliati. Puoi anche scrivere tu «Funzioni AI» (es. *Funzione non presente*)
+   o togliere link: quando hai finito salva, chiudi e rispondi **S**.
+4. Compilazione di «Funzioni AI» e del foglio «Requisiti» (come la voce 1; Invio = parametri proposti). Alla
+   domanda sulle celle già compilate il valore proposto è **N**: le celle che hai scritto non vengono toccate.
 5. Vengono creati **sempre** `MemoryDBFlotte1000.html`, i dati della pagina e **`DBFlotte1000.html`** in DB_ETR1000.
 
 La prima volta che apri `DBFlotte1000.html` con un doppio clic scegli la cartella **`DB_ETR1000`** e conferma
