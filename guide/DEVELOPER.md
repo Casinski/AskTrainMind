@@ -125,7 +125,7 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
      foglio Funzioni, ✚ nuove (voce 2), ✖ funzioni del foglio non trovate nell'indice;
   5. `total()`: 5.1 pulizia (Rif. Pagina, Funzioni AI e righe Requisiti del documento per TUTTE le
      configurazioni, con fotografia dei requisiti prima), 5.2 nuovo Rif. Pagina (`rif_pagina`) e **pausa di
-     controllo** (`review_refs`), 5.3 CHECK, 5.4 Funzioni AI e Requisiti (`funzioni_ai_filter` con
+     controllo** con pieno controllo dell'utente (`review_refs`), 5.3 lettura delle variazioni (`classify`, `kept_cells`), 5.4 Funzioni AI e Requisiti (`funzioni_ai_filter` con
      `only_cells` + `req_groups`: i requisiti del documento nuovo vengono riestratti e riconfrontati con tutte
      le configurazioni) e confronto prima → ora (`report_requisiti`: nuovi, eliminati, testo e match cambiati);
   6. nuova memoria e `MemoryDBFlotte1000.html` in DB_ETR1000 (`memory_page.write`) + dati della pagina;
@@ -391,31 +391,29 @@ nessuna configurazione descrive più un requisito, la riga del requisito viene *
 **STEP 5.2 · Riferimento di pagina.** Per le funzioni dei documenti cambiati che hanno un file, il programma
 ricalcola il *Rif. Pagina* con la stessa logica della voce 3.
 
-1. I valori trovati vengono scritti nel foglio e presentati (cella, funzione, titolo dell'indice, pagina).
-   **Pausa di controllo**: apri il file Excel, correggi a mano i riferimenti sbagliati, salva e rispondi **S**.
-2. Se restano riferimenti mancanti o non numerici (per esempio `14 utente - 1413`), la console elenca le
-   celle. Inseriscile nel file Excel, salva e chiudi, poi rispondi **S** alla domanda *«Posso controllare il
-   file excel per valutare se tutte le funzioni con link hanno un riferimento di pagina?»*.
-3. Il programma ricontrolla:
-   - i valori non numerici vengono chiesti di nuovo;
-   - le celle lasciate vuote danno **FUNZIONE NON PRESENTE** in *Funzioni AI* (sfondo giallo);
-   - le funzioni con pagina corretta ricevono *Funzioni AI* vuoto con sfondo bianco, e i loro requisiti
-     vengono puliti come allo STEP 5.1.
+I valori trovati vengono scritti nel foglio e presentati (cella, funzione, titolo dell'indice, pagina).
+**Pausa di controllo, con pieno controllo dell'utente**: finché il programma attende puoi modificare il file
+Excel come vuoi e il programma **non sovrascrive** quello che scrivi:
+- correggere un *Rif. Pagina* (solo il numero; con `14 utente - 13 dinamico` lasciane uno);
+- scrivere tu *Funzioni AI* (es. «Funzione non presente», «Documento illeggibile»): la funzione non viene
+  analizzata e i suoi requisiti restano come li lasci;
+- lasciare vuoti *Rif. Pagina* e *Funzioni AI* → **FUNZIONE NON PRESENTE**;
+- togliere il link documentale (anche a tutte le funzioni) → **LINK DOCUMENTALE NON INSERITO** se *Funzioni AI* è vuoto.
 
-**STEP 5.3 · CHECK.** Ogni funzione dei documenti cambiati deve trovarsi in uno di questi casi, e le sue celle
-nel foglio *Requisiti* devono essere vuote (righe eliminate se non resta nessuna configurazione):
+Quando hai finito salva, chiudi e rispondi **S** (una sola domanda).
 
-| Caso | Link | Rif. Pagina | Funzioni AI |
+**STEP 5.3 · Lettura delle variazioni.** Nessuna correzione obbligatoria: per ogni funzione dei documenti
+cambiati vince quello che hai scritto.
+
+| Funzioni AI | Link | Rif. Pagina | Risultato |
 |---|---|---|---|
-| **CASO 1** | assente | — | **LINK DOCUMENTALE NON INSERITO**, sfondo salmone |
-| **CASO 2** | presente | vuoto | **FUNZIONE NON PRESENTE**, sfondo giallo |
-| **CASO 3** | presente | numero di pagina | vuoto, sfondo bianco (da ricalcolare) |
+| scritto da te | — | — | lasciato invariato, nessuna analisi (requisiti compresi) |
+| vuoto | assente | — | **LINK DOCUMENTALE NON INSERITO**, sfondo salmone |
+| vuoto | presente | vuoto | **FUNZIONE NON PRESENTE**, sfondo giallo |
+| vuoto | presente | numero di pagina | analizzata allo STEP 5.4 |
+| vuoto | presente | non numerico | segnalata: correggi e **S** per ricontrollare, oppure **P** per proseguire (resta vuota) |
 
-Se c'è un'anomalia, la console indica la cella e il problema. Hai due modi per risolverla:
-- correggila nel file Excel e rispondi **S**;
-- rispondi **C** per far applicare al programma la correzione automatica.
-
-**STEP 5.4 · Funzioni AI e Requisiti.** Per le sole celle del CASO 3 viene eseguita l'analisi della voce 1:
+**STEP 5.4 · Funzioni AI e Requisiti.** Per le sole funzioni *da analizzare* (Funzioni AI vuoto, link e Rif. Pagina numerico) viene eseguita l'analisi della voce 1:
 - sintesi *Funzioni AI* (se cambia il documento della base `VZI_Base`, anche delle altre configurazioni della
   stessa funzione, che si confrontano con la base);
 - i requisiti del documento nuovo vengono estratti e confrontati con **tutte** le configurazioni: requisiti
@@ -427,13 +425,13 @@ Poi il programma **controlla tutte le altre celle *Funzioni AI*** (documenti e f
 foglio CONFIG), perché potresti averne cancellato il contenuto per sbaglio:
 - cella **compilata** → lasciata com'è;
 - cella **vuota** con link e *Rif. Pagina* numerico → compilata di nuovo, con il nuovo match dei *Requisiti*
-  (nella stessa analisi delle celle del CASO 3);
+  (nella stessa analisi delle funzioni aggiornate);
 - cella **vuota** con link ma senza *Rif. Pagina* numerico → solo segnalata: inserisci la pagina e riesegui.
 
 La console elenca in giallo le celle ricompilate e quelle segnalate; il riepilogo finale riporta il totale.
 
 **STEP 5.4 · esito.** Lo STEP 5.4 è positivo solo se l'analisi AI parte (Ollama raggiungibile), non viene
-interrotta e ogni cella *Funzioni AI* del CASO 3 risulta compilata (non vuota, senza `[Errore AI: …]`,
+interrotta e ogni cella *Funzioni AI* da analizzare risulta compilata (non vuota, senza `[Errore AI: …]`,
 `[Testo non estratto…]` o `RICHIESTO CHECK LINK, DOCUMENTO NON TROVATO`). Le celle ricompilate di documenti non
 aggiornati che restano vuote vengono solo segnalate.
 

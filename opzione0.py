@@ -21,10 +21,15 @@ VOCE A — AGGIORNAMENTO (CONFIG aggiornato, Funzioni AI e Requisiti precedenti)
     STEP 5  5.1 Rif. Pagina e Funzioni AI svuotati per le configurazioni del
                 documento cambiato, Requisiti del documento precedente
                 eliminati;
-            5.2 nuovo Rif. Pagina calcolato e scritto;
-            5.3 PAUSA: l'utente controlla/corregge i riferimenti nel file;
-            5.4 Funzioni AI e Requisiti del nuovo documento, con il match
-                ricalcolato (requisiti nuovi, eliminati, Description cambiata).
+            5.2 nuovo Rif. Pagina calcolato e scritto, poi PAUSA: l'utente ha il
+                pieno controllo del file (Rif. Pagina, link, Funzioni AI,
+                Requisiti) e conferma quando ha finito;
+            5.3 lettura delle variazioni: Funzioni AI scritto dall'utente =
+                invariato; vuoto → stato (link mancante / non presente) o
+                da analizzare (link + Rif. Pagina numerico);
+            5.4 Funzioni AI e Requisiti del nuovo documento per le sole
+                funzioni da analizzare, con il match ricalcolato (requisiti
+                nuovi, eliminati, Description cambiata).
     STEP 6  nuovo MemoryDBFlotte1000.html in DB_ETR1000.
     STEP 7  (su richiesta) DBFlotte1000.html ricreata.
 
@@ -61,10 +66,6 @@ import config_db
 log = logging.getLogger("opzione0")
 
 YELLOW, RESET = "\033[93m", "\033[0m"
-QUESTION_RIF = ("Posso controllare il file excel per valutare se tutte le funzioni "
-                "con link hanno un riferimento di pagina?")
-QUESTION_CHECK = ("Posso ricontrollare il file excel per valutare se le anomalie "
-                  "sono state sanate?")
 
 FONT_STATUS = Font(color="FF000000", bold=True)
 FONT_X = Font(color="FFFF0000", bold=True)
@@ -863,29 +864,38 @@ def pending_x() -> list[dict]:
 # STEP 2
 # ---------------------------------------------------------------------------
 
-def review_refs(rows: list[tuple[str, str, str]], what: str) -> None:
+def review_refs(rows: list[tuple[str, str, str]], what: str, voce: str = "A") -> None:
     """
-    Pausa obbligatoria: l'utente apre il file Excel, controlla i riferimenti di
-    pagina calcolati e corregge a mano quelli sbagliati prima della compilazione
-    di Funzioni AI e Requisiti. rows = [(cella, funzione, valore)].
+    Pausa obbligatoria dopo la ricerca dei riferimenti di pagina: da qui l'utente
+    ha il pieno controllo del file Excel (Rif. Pagina, link, Funzioni AI e, nella
+    voce A, Requisiti). Il programma non sovrascrive quello che scrive: analizza
+    solo le funzioni con link, Rif. Pagina numerico e «Funzioni AI» VUOTO.
+    rows = [(cella, funzione, valore)].
     """
-    yellow(f"\n  ✋ CONTROLLO DEI RIFERIMENTI DI PAGINA ({what}).\n"
+    excel = Path(cfg.EXCEL_PATH).name
+    yellow(f"\n  ✋ CONTROLLO DELL'UTENTE — riferimenti di pagina trovati dal programma ({what}).\n"
            "  Funzioni AI e Requisiti vengono calcolati dal testo che parte dalla pagina indicata: un riferimento\n"
-           "  sbagliato produce una sintesi e dei requisiti sbagliati. COSA FARE:\n"
-           f"    1. apri il file {Path(cfg.EXCEL_PATH).name}, foglio «{cfg.SHEET_FUNZIONI}»;\n"
-           "    2. per le celle «Rif. Pagina» elencate apri il PDF (link soprastante) e verifica la pagina in cui\n"
-           "       inizia la funzione; se è sbagliata scrivi il numero giusto (solo il numero, es. 14);\n"
-           "       «N utente - M dinamico» = il numero scritto prima e quello trovato ora sono diversi: lascia un solo numero;\n"
-           f"    3. se la funzione non esiste nel documento lascia la cella VUOTA («{txt_not_present()}»);\n"
-           "    4. salva e chiudi il file Excel, poi rispondi S per proseguire.\n"
+           f"  sbagliato produce una sintesi e dei requisiti sbagliati. Apri il file {excel}, foglio\n"
+           f"  «{cfg.SHEET_FUNZIONI}»: da adesso hai il PIENO CONTROLLO e il programma non sovrascrive ciò che scrivi.\n"
+           "  Puoi, per ogni funzione:\n"
+           "    • correggere il «Rif. Pagina» (solo il numero, es. 14; con «N utente - M dinamico» lascia un solo numero);\n"
+           "    • scrivere TU il campo «Funzioni AI» (es. «Funzione non presente», «Documento illeggibile»):\n"
+           "      la cella resta com'è e la funzione non viene analizzata;\n"
+           f"    • lasciare vuoti Rif. Pagina e Funzioni AI → «{txt_not_present()}»;\n"
+           f"    • togliere il link documentale (anche a tutte le funzioni) → «{txt_link_missing()}» se Funzioni AI è vuoto;\n"
+           + (f"    • modificare il foglio «{cfg.SHEET_REQUISITI}» per le funzioni di cui scrivi tu Funzioni AI;\n"
+              if voce == "A" else
+              "    • alla domanda «celle già compilate» dell'analisi rispondi N per non toccare le celle che hai scritto;\n")
+           + "  Quando hai finito SALVA e CHIUDI il file Excel e rispondi S: il programma calcola «Funzioni AI» e\n"
+           "  Requisiti SOLO per le funzioni con link, Rif. Pagina numerico e Funzioni AI VUOTO.\n"
            "  Se interrompi ora (q), al riavvio con gli stessi file il programma riparte da questo controllo\n"
-           "  senza ricalcolare né sovrascrivere i riferimenti che hai corretto.")
+           "  senza ricalcolare né sovrascrivere quello che hai modificato.")
     for coord, label, v in rows[:80]:
         yellow(f"      • cella {coord}: {label} → " + (f"pag. {v}" if v else "(vuota)"))
     if len(rows) > 80:
         yellow(f"      … e altre {len(rows) - 80}")
     if _tty():
-        ask_go("Ho controllato (e se serve corretto) i riferimenti di pagina nel file Excel: posso proseguire?")
+        ask_go("Ho terminato le mie variazioni nel file Excel (salvato e chiuso): posso proseguire?")
 
 
 def step2(targets: list[Target], sd, st=None) -> None:
@@ -893,8 +903,8 @@ def step2(targets: list[Target], sd, st=None) -> None:
     step_header("5.2", f"Nuovo Riferimento di pagina ({len(check)} funzioni)", [
         "Il programma cerca nei PDF aggiornati la pagina in cui inizia ogni funzione (come la voce 3), la "
         "scrive nel file Excel e te la presenta.",
-        "PAUSA: apri il file Excel e controlla i riferimenti; correggi a mano quelli sbagliati, poi confermi con S.",
-        f"Celle lasciate vuote → «{txt_not_present()}» in Funzioni AI (sfondo giallo).",
+        "PAUSA: da qui hai il pieno controllo del file Excel (Rif. Pagina, link, Funzioni AI, Requisiti); "
+        "quando hai finito confermi con S. Quello che scrivi non viene sovrascritto.",
     ])
     if not check:
         info("Nessuna funzione da controllare: nessun FRS aggiornato ha file e link.")
@@ -954,184 +964,128 @@ def step2(targets: list[Target], sd, st=None) -> None:
         if st is not None:
             st.mark("rif_review")
 
-    while True:
-        wb = load()
-        ws = wb[cfg.SHEET_FUNZIONI]
-        sh = parse_funzioni(ws)
-        todo = []
-        for t in check:
-            b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
-            if not b or not b.rif_row or not col:
-                continue
-            v = ws.cell(b.rif_row, col).value
-            if page_number(v) is None:
-                todo.append((t, ws.cell(b.rif_row, col).coordinate, _str(v)))
-        if not todo:
-            break
-        yellow(f"\n  ✋ AZIONE RICHIESTA: {len(todo)} funzioni con link non hanno un riferimento di pagina numerico.\n"
-               "  COSA FARE:\n"
-               f"    1. apri il file {cfg.EXCEL_PATH.name}, foglio «{cfg.SHEET_FUNZIONI}»;\n"
-               "    2. per ogni cella elencata apri il PDF (link soprastante) e scrivi SOLO il numero della pagina\n"
-               "       in cui inizia la funzione (es. 14); se c'è «N utente - M dinamico» lascia un solo numero;\n"
-               "    3. se la funzione non esiste nel documento lascia la cella VUOTA: verrà scritto\n"
-               f"       «{txt_not_present()}» nel campo Funzioni AI;\n"
-               "    4. salva e chiudi il file Excel, poi rispondi S.\n"
-               "  Celle da compilare:")
-        for t, coord, v in todo[:60]:
-            yellow(f"      • cella {coord}: {t.label()}" + (f"  (attuale: «{v}»)" if v else "  (vuota)")
-                   + (f"\n          PDF: {t.url}" if t.url else ""))
-        if len(todo) > 60:
-            yellow(f"      … e altre {len(todo) - 60}")
-        ask_go(QUESTION_RIF)
-        wb = load()
-        ws = wb[cfg.SHEET_FUNZIONI]
-        sh = parse_funzioni(ws)
-        non_numeric = []
-        for t, _, _ in todo:
-            b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
-            if not b or not b.rif_row or not col:
-                continue
-            v = ws.cell(b.rif_row, col).value
-            if page_number(v) is None and _str(v):
-                non_numeric.append(t)
-        if non_numeric:
-            yellow(f"  ⚠ {len(non_numeric)} riferimenti di pagina non sono ancora numerici: correggili.")
-            continue
-        break
-
-    # Esito: vuoto → FUNZIONE NON PRESENTE; numero → Funzioni AI da ricalcolare
-    wb = load()
-    ws = wb[cfg.SHEET_FUNZIONI]
-    ws_req = wb[cfg.SHEET_REQUISITI] if cfg.SHEET_REQUISITI in wb.sheetnames else None
-    sh = parse_funzioni(ws)
-    n_np = n_ok = 0
-    for t in check:
-        b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
-        if not b or not col:
-            continue
-        rif = ws.cell(b.rif_row, col).value if b.rif_row else None
-        ai = ws.cell(b.ai_row, col) if b.ai_row else None
-        if page_number(rif) is None:
-            t.state = "not_present"
-            if ai is not None:
-                set_not_present(ai)
-            n_np += 1
-        else:
-            t.state = "ok"
-            if ai is not None:
-                set_empty_white(ai)
-            n_ok += 1
-    clear_requisiti(ws_req, {t.key for t in check})
-    save(wb)
-    done(f"Esito STEP 5.2: {n_ok} funzioni con riferimento di pagina, {n_np} «{txt_not_present()}»")
-
 
 # ---------------------------------------------------------------------------
 # STEP 3
 # ---------------------------------------------------------------------------
 
-def classify(ws, sh: Sheet, t: Target) -> tuple[str, str]:
-    """(caso, problema): caso '1' | '2' | '3' | '' se anomalo."""
+CASES = {
+    "ok": "da analizzare (link, Rif. Pagina numerico, Funzioni AI vuoto)",
+    "user": "Funzioni AI scritto da te, lasciato invariato",
+    "not_present": f"«{txt_not_present()}»",
+    "missing": f"«{txt_link_missing()}» (nessun link)",
+    "doubt": "Rif. Pagina non numerico e Funzioni AI vuoto",
+}
+
+
+def classify(ws, sh: Sheet, t: Target) -> str:
+    """
+    Stato di una funzione aggiornata DOPO il controllo dell'utente: quello che
+    l'utente ha scritto vince sempre. «Funzioni AI» compilato → 'user' (o
+    'not_present' / 'missing' se è il testo di stato); vuoto → 'ok' se ha link e
+    Rif. Pagina numerico, 'not_present' se il Rif. Pagina è vuoto, 'missing' senza
+    link, 'doubt' con un Rif. Pagina non numerico. '-' = funzione non trovata.
+    """
     b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
     if not b or not col:
-        return "-", ""
+        return "-"
     link = has_link(ws, b.link_row, col)
     rif = ws.cell(b.rif_row, col).value if b.rif_row else None
-    ai = ws.cell(b.ai_row, col) if b.ai_row else None
-    ai_txt = _str(ai.value) if ai is not None else ""
-    if ai is None:
-        return ("3", "") if link and page_number(rif) else ("2", "")
-    if not link:
-        if norm(ai_txt) == norm(txt_link_missing()):
-            return "1", ""
-        return "", f"link assente: il campo Funzioni AI deve contenere «{txt_link_missing()}»"
-    if not _str(rif):
-        if norm(ai_txt) == norm(txt_not_present()):
-            return "2", ""
-        return "", f"link presente ma Rif. Pagina vuoto: inserisci il numero di pagina oppure scrivi «{txt_not_present()}» in Funzioni AI"
-    if page_number(rif) is None:
-        return "", f"Rif. Pagina non numerico («{_str(rif)}»): scrivi solo il numero di pagina"
+    ai_txt = _str(ws.cell(b.ai_row, col).value) if b.ai_row else ""
+    if ai_txt and link and norm(ai_txt) == norm(txt_link_missing()):
+        ai_txt = ""            # stato scritto dallo step 5.1, ma l'utente ha inserito il link
     if ai_txt:
-        return "", "link e Rif. Pagina presenti: il campo Funzioni AI deve essere vuoto (verrà ricalcolato)"
-    if not is_white(ai):
-        return "", "il campo Funzioni AI deve avere lo sfondo bianco"
-    return "3", ""
+        if norm(ai_txt) == norm(txt_link_missing()):
+            return "missing"
+        if norm(ai_txt) == norm(txt_not_present()):
+            return "not_present"
+        return "user"
+    if not link:
+        return "missing"
+    if not _str(rif):
+        return "not_present"
+    return "ok" if page_number(rif) is not None else "doubt"
 
 
-def _autofix(ws, sh: Sheet, t: Target) -> bool:
+def _apply_case(ws, sh: Sheet, t: Target) -> None:
+    """Scrive lo stato nelle sole celle «Funzioni AI» VUOTE (o col vecchio «link mancante»)."""
     b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
     if not b or not col or not b.ai_row:
-        return False
-    link = has_link(ws, b.link_row, col)
-    rif = ws.cell(b.rif_row, col).value if b.rif_row else None
+        return
     ai = ws.cell(b.ai_row, col)
-    if not link:
+    if t.state == "missing" and not _str(ai.value):
         set_link_missing(ai)
-    elif not _str(rif):
+    elif t.state == "not_present" and not _str(ai.value):
         set_not_present(ai)
-    elif page_number(rif) is not None:
+    elif t.state in ("ok", "doubt"):
         set_empty_white(ai)
-    else:
-        return False
-    return True
 
 
 def step3(targets: list[Target]) -> list[Target]:
-    step_header("5.3", "CHECK delle funzioni aggiornate", [
-        f"CASO 1: nessun Link → Funzioni AI = «{txt_link_missing()}» (sfondo salmone).",
-        f"CASO 2: Link presente, Rif. Pagina vuoto → Funzioni AI = «{txt_not_present()}» (sfondo giallo).",
-        "CASO 3: Link presente, Rif. Pagina numerico → Funzioni AI vuoto (sfondo bianco), da ricalcolare.",
-        "In tutti i casi le celle del foglio Requisiti delle funzioni aggiornate devono essere vuote.",
+    """
+    Applica le scelte dell'utente senza chiedere correzioni obbligatorie e
+    restituisce le funzioni da analizzare (stato 'ok'). Le funzioni con
+    «Funzioni AI» scritto dall'utente restano 'user'.
+    """
+    step_header("5.3", "Lettura delle tue variazioni", [
+        "Funzioni AI scritto da te (es. «Funzione non presente», «Documento illeggibile») → cella e requisiti "
+        "lasciati come li hai scritti, nessuna analisi.",
+        f"Funzioni AI vuoto: senza link → «{txt_link_missing()}»; Rif. Pagina vuoto → «{txt_not_present()}»; "
+        "Rif. Pagina numerico → analizzata allo step 5.4 (Funzioni AI e Requisiti).",
     ])
     while True:
         wb = load()
         ws = wb[cfg.SHEET_FUNZIONI]
-        ws_req = wb[cfg.SHEET_REQUISITI] if cfg.SHEET_REQUISITI in wb.sheetnames else None
         sh = parse_funzioni(ws)
-        # Requisiti: le celle dei documenti aggiornati devono essere vuote
-        dirty = requisiti_dirty(ws_req, {t.key for t in targets})
-        if dirty:
-            clear_requisiti(ws_req, dirty)
-            save(wb)
-            continue
-        bad, counts = [], {"1": 0, "2": 0, "3": 0}
         for t in targets:
-            case, problem = classify(ws, sh, t)
-            if case in counts:
-                counts[case] += 1
-                t.state = {"1": "missing", "2": "not_present", "3": "ok"}[case]
-            elif problem:
-                b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
-                bad.append((t, ws.cell(b.ai_row or b.rif_row or b.link_row, col).coordinate, problem))
-        info("Situazione attuale:")
-        item(f"CASO 1 (link mancante)        : {counts['1']}")
-        item(f"CASO 2 (funzione non presente): {counts['2']}")
-        item(f"CASO 3 (da ricalcolare)       : {counts['3']}")
-        item(f"anomalie da sanare            : {len(bad)}")
-        REPORT["casi"] = dict(counts)
-        if not bad:
-            return [t for t in targets if t.state == "ok"]
-        yellow(f"\n  ✋ AZIONE RICHIESTA: {len(bad)} anomalie da sanare nel foglio «{cfg.SHEET_FUNZIONI}».\n"
-               "  Ogni funzione aggiornata deve trovarsi in uno di questi casi:\n"
-               f"    CASO 1  nessun Link → Funzioni AI = «{txt_link_missing()}» (sfondo salmone)\n"
-               f"    CASO 2  Link presente, Rif. Pagina vuoto → Funzioni AI = «{txt_not_present()}» (sfondo giallo)\n"
-               "    CASO 3  Link presente, Rif. Pagina numerico → Funzioni AI vuoto (sfondo bianco)\n"
-               "  COSA FARE:\n"
-               "    • correggi le celle elencate, salva e chiudi il file Excel, poi rispondi S;\n"
-               "    • oppure rispondi C per far applicare al programma la correzione automatica (dove possibile).\n"
-               "  Celle da sanare:")
-        for t, coord, problem in bad[:60]:
-            yellow(f"      • {coord}: {t.label()}\n          → {problem}")
-        if len(bad) > 60:
-            yellow(f"      … e altre {len(bad) - 60}")
-        if ask_go(QUESTION_CHECK, {"C": "correggi automaticamente"}) == "C":
-            wb = load()
-            ws = wb[cfg.SHEET_FUNZIONI]
-            sh = parse_funzioni(ws)
-            n = sum(_autofix(ws, sh, t) for t, _, _ in bad)
-            if n:
-                save(wb)
-            done(f"Correzioni automatiche applicate: {n}")
+            t.state = classify(ws, sh, t)
+        doubt = [t for t in targets if t.state == "doubt"]
+        if not doubt:
+            break
+        yellow(f"\n  ⚠ {len(doubt)} funzioni hanno il link, Funzioni AI vuoto e un Rif. Pagina NON numerico:\n"
+               "    non possono essere analizzate. Scrivi il numero di pagina, oppure svuota la cella\n"
+               f"    («{txt_not_present()}»), oppure scrivi tu Funzioni AI; poi salva, chiudi e rispondi S.\n"
+               "    Con P prosegui lasciandole così (Funzioni AI resta vuoto).")
+        for t in doubt[:60]:
+            b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
+            yellow(f"      • cella {ws.cell(b.rif_row, col).coordinate}: {t.label()}  "
+                   f"(«{_str(ws.cell(b.rif_row, col).value)}»)")
+        if not _tty() or ask_go("Ho corretto: ricontrolli il file Excel?", {"P": "prosegui così"}) == "P":
+            break
+    # Stato nelle celle vuote; i requisiti delle funzioni NON scritte dall'utente
+    # non devono avere righe del documento precedente
+    ws_req = wb[cfg.SHEET_REQUISITI] if cfg.SHEET_REQUISITI in wb.sheetnames else None
+    for t in targets:
+        _apply_case(ws, sh, t)
+    clear_requisiti(ws_req, {t.key for t in targets if t.state in ("ok", "not_present", "missing")})
+    save(wb)
+    counts = {k: sum(t.state == k for t in targets) for k in CASES}
+    info("Situazione dopo le tue variazioni:")
+    for k, label in CASES.items():
+        item(f"{label:<60}: {counts[k]}")
+    users = [t for t in targets if t.state == "user"]
+    if users:
+        info("✍ Funzioni AI scritte da te (non analizzate):")
+        for t in users[:40]:
+            item(t.label(), 2)
+    REPORT["casi"] = counts
+    done(f"STEP 5.3: {counts['ok']} funzioni da analizzare, {counts['user']} lasciate come le hai scritte")
+    return [t for t in targets if t.state == "ok"]
+
+
+def kept_cells(targets: list[Target]) -> set[tuple[int, int]]:
+    """Celle «Funzioni AI» (riga, colonna) delle funzioni compilate dall'utente."""
+    users = [t for t in targets if t.state in ("user", "not_present", "missing")]
+    if not users:
+        return set()
+    ws = load()[cfg.SHEET_FUNZIONI]
+    sh = parse_funzioni(ws)
+    out = set()
+    for t in users:
+        b, col = sh.find(t.func_id, t.doc_id), sh.col(t.config)
+        if b and b.ai_row and col:
+            out.add((b.ai_row, col))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1178,23 +1132,27 @@ def scan_empty_ai(ws, sh: Sheet, exclude: set[tuple[str, str, str]]) -> EmptySca
     return out
 
 
-def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resume: bool = False) -> int:
+def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resume: bool = False,
+          keep: set[tuple[int, int]] | None = None) -> int:
     """
-    ok: funzioni del CASO 3 (Funzioni AI da ricalcolare). req_groups: gruppi
+    ok: funzioni con link, Rif. Pagina numerico e Funzioni AI vuoto (da analizzare). req_groups: gruppi
     (FUNC ID, DOC ID) dei documenti aggiornati, i cui requisiti vengono riestratti
     e rimatchati per tutte le configurazioni. resume: ripresa dopo
-    un'interruzione, solo le celle «Funzioni AI» ancora da compilare.
+    un'interruzione, solo le celle «Funzioni AI» ancora da compilare. keep: celle
+    «Funzioni AI» scritte dall'utente allo step 5.3, mai toccate (né i loro requisiti).
     """
     step_header("5.4", "Ricalcolo Funzioni AI e Requisiti", [
-        "Per le funzioni del CASO 3 dei documenti aggiornati: sintesi «Funzioni AI» e similarità (come la voce 1) "
+        "Per le funzioni dei documenti aggiornati con link, Rif. Pagina numerico e Funzioni AI vuoto: sintesi «Funzioni AI» e similarità (come la voce 1) "
         "della configurazione aggiornata; se è cambiato il documento della configurazione base "
         f"({getattr(cfg, 'REQ_BASE_CONFIG', 'VZI_Base')}) viene ricalcolata anche la similarità delle altre.",
         "Foglio Requisiti: i requisiti del documento aggiornato vengono riestratti e confrontati con le altre "
         "configurazioni (nuovi requisiti scritti, eliminati tolti, Description cambiate → match ricalcolato).",
         "Controllo delle altre celle «Funzioni AI» (documenti non aggiornati): quelle VUOTE con link e "
         "Rif. Pagina vengono compilate e i loro requisiti rimatchati; quelle compilate restano invariate.",
+        "Le funzioni di cui hai scritto tu Funzioni AI non vengono toccate (né i loro requisiti).",
     ])
     req_groups = set(req_groups or ())
+    keep = set(keep or ())
     wb = load()
     ws = wb[cfg.SHEET_FUNZIONI]
     sh = parse_funzioni(ws)
@@ -1204,7 +1162,7 @@ def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resu
         ok = [t for t in ok if t.key in left]
         info(f"⏯ Ripresa: {n0 - len(ok)} celle «Funzioni AI» già compilate, {len(ok)} ancora da compilare.")
     es = scan_empty_ai(ws, sh, {t.key for t in ok})
-    info(f"🧠 Funzioni aggiornate da ricalcolare (CASO 3): {len(ok)}")
+    info(f"🧠 Funzioni aggiornate da analizzare: {len(ok)}")
     for t in ok[:30]:
         item(t.label(), 2)
     if len(ok) > 30:
@@ -1246,7 +1204,8 @@ def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resu
         if not b or not b.ai_row:
             continue
         for name, col in sh.config_cols.items():
-            if norm(name) == norm(base) or col >= ws.max_column or (b.ai_row, col) in only:
+            if norm(name) == norm(base) or col >= ws.max_column or (b.ai_row, col) in only \
+                    or (b.ai_row, col) in keep:
                 continue
             if has_link(ws, b.link_row, col) and b.rif_row \
                     and page_number(ws.cell(b.rif_row, col).value) is not None \
@@ -1272,7 +1231,8 @@ def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resu
     params = run_options.Option1Params(
         overwrite="S",
         scope=Scope(docs, funcs, configs),
-        only_cells=only, req_groups=req_groups or None, mark_not_updated=False)
+        only_cells=only, req_groups=req_groups or None, mark_not_updated=False,
+        keep_cells=keep - only or None)
     if not FAF.check_prerequisites():
         raise Failed("analisi AI non avviabile: Ollama non raggiungibile o file Excel mancante "
                      "(vedi i messaggi sopra)")
@@ -1285,7 +1245,7 @@ def step4(ok: list[Target], req_groups: set[tuple[str, str]] | None = None, resu
         raise Failed(f"analisi AI non completata: {FAF.last_error}")
     bad = unfinished_ai(ok)
     if bad:
-        yellow(f"\n  ⚠ {len(bad)} celle «Funzioni AI» delle funzioni aggiornate (CASO 3) non sono state "
+        yellow(f"\n  ⚠ {len(bad)} celle «Funzioni AI» delle funzioni aggiornate non sono state "
                "compilate correttamente:")
         for t, coord, why in bad[:40]:
             yellow(f"      • cella {coord}: {t.label()} → {why}")
@@ -2070,7 +2030,7 @@ def primo_utilizzo() -> int:
             doubt = [r for r in rows if page_number(r[2]) is None]
             info(f"📑 Celle «Rif. Pagina» con link: {len(rows)}, di cui {len(doubt)} vuote o non numeriche "
                  "(elencate sotto; controlla anche le altre).")
-            review_refs(doubt, f"{len(rows)} celle con link")
+            review_refs(doubt, f"{len(rows)} celle con link", voce="P")
             st.mark("rif_review")
         step_header(4, "Funzioni AI e Requisiti (come la voce 1)", [
             "Analisi completa: sintesi «Funzioni AI», similarità tra configurazioni e foglio Requisiti con il match. "
@@ -2081,7 +2041,7 @@ def primo_utilizzo() -> int:
         else:
             st.mark("ai_avviata")
             rc = subprocess.call([sys.executable, "-W", "ignore", str(Path(__file__).with_name("funzioni_ai_filter.py")),
-                                  "--mode", "1", "--ask"])
+                                  "--mode", "1", "--overwrite", "N", "--ask"])
             if rc != 0:
                 yellow("  ⛔ Analisi non completata: rilancia la voce P con lo stesso file Excel per riprendere.")
                 return rc
@@ -2148,9 +2108,12 @@ def _summary(changes: list, hist: History) -> None:
                  ("Funzioni dell'indice NON presenti nel foglio Funzioni", ind.get("nuove", 0))]
     casi = REPORT.get("casi") or {}
     if casi:
-        rows += [("Funzioni CASO 1 (link mancante)", casi.get("1", 0)),
-                 ("Funzioni CASO 2 (funzione non presente)", casi.get("2", 0)),
-                 ("Funzioni CASO 3 (ricalcolate)", casi.get("3", 0))]
+        rows += [("Funzioni analizzate (Funzioni AI e Requisiti)", casi.get("ok", 0)),
+                 ("Funzioni AI scritte da te, lasciate invariate", casi.get("user", 0)),
+                 (f"Funzioni «{txt_not_present()}»", casi.get("not_present", 0)),
+                 (f"Funzioni «{txt_link_missing()}»", casi.get("missing", 0))]
+        if casi.get("doubt"):
+            rows.append(("Funzioni con Rif. Pagina non numerico (non analizzate)", casi["doubt"]))
     if "requisiti" in REPORT:
         c, d = REPORT["requisiti"]
         rows.append(("Requisiti: celle svuotate / righe eliminate", f"{c} / {d}"))
@@ -2253,11 +2216,13 @@ def total(ref: tuple[dict | None, Path | None] | None = None, new: dict | None =
                     ok = _targets_from_state(st.get("ok"))
                     info(f"⏯ STEP 5.2-5.3 già completati: riprendo il calcolo di Funzioni AI e Requisiti "
                          f"(iniziato il {st.when('ai_avviata')}).")
+                    keep = {tuple(c) for c in st.get("keep") or []}
                 else:
                     step2(targets, sd, st)
                     ok = step3(targets)
-                    st.mark("ai_avviata", ok=_targets_to_state(ok))
-                step4(ok, groups, resume=resume)
+                    keep = kept_cells(targets)
+                    st.mark("ai_avviata", ok=_targets_to_state(ok), keep=sorted(keep))
+                step4(ok, groups, resume=resume, keep=keep)
                 st.mark("ai")
                 say("")
                 report_requisiti(REPORT.get("req_before") or {})

@@ -109,6 +109,10 @@ class Option1Params:
     req_groups: set | None = None
     # False = nessun commento "Not updated" sulle celle fuori ambito
     mark_not_updated: bool = True
+    # Voce A: celle "Funzioni AI" (riga, colonna) scritte dall'utente durante il
+    # controllo: escluse dall'analisi, anche dai requisiti (salvo la configurazione
+    # base, che resta il riferimento del confronto). None = nessuna.
+    keep_cells: set | None = None
 
     @property
     def frs(self) -> list[str]:

@@ -448,6 +448,11 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
                        or ((t.func_id, t.doc_id) in groups_on
                            and _req_norm(t.config_name) == base)
                        or (_req_norm(t.func_id), _req_norm(t.doc_id or "")) in req_groups]
+        if params.keep_cells:
+            # celle scritte dall'utente: invariate, requisiti compresi
+            all_targets = [t for t in all_targets
+                           if (t.row, t.col) not in params.keep_cells
+                           or _req_norm(t.config_name) == base]
     old_archive.add_scope(
         f"Foglio {cfg.SHEET_FUNZIONI}: {len(all_targets)} celle 'Funzioni AI' "
         f"candidate in {len({t.func_id for t in all_targets})} funzioni"
