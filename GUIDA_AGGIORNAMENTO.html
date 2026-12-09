@@ -17,15 +17,15 @@ h2{font-size:21px;margin:34px 0 12px;padding-bottom:6px;border-bottom:2px solid 
 h3{font-size:17px;margin:18px 0 8px}
 .lead{font-size:16px}
 .grid{display:grid;gap:14px}
-.g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
-@media (max-width:900px){.g4,.g3,.g2{grid-template-columns:1fr}}
+.g4{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(5,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g5,.g4,.g3,.g2{grid-template-columns:1fr}}
 .card{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.08);border-top:6px solid var(--line)}
 .card h3{margin:0 0 6px}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;font:700 22px/1 Consolas,monospace;color:#fff;margin-right:10px;vertical-align:middle}
-.kA{background:var(--a)} .kP{background:var(--p)} .kD{background:var(--d)} .kW{background:var(--w)} .kN{background:var(--no)}
-.cA{border-top-color:var(--a)} .cP{border-top-color:var(--p)} .cD{border-top-color:var(--d)} .cW{border-top-color:var(--w)}
+.kA{background:var(--a)} .kC{background:#0f766e} .kP{background:var(--p)} .kD{background:var(--d)} .kW{background:var(--w)} .kN{background:var(--no)}
+.cA{border-top-color:var(--a)} .cC{border-top-color:#0f766e} .cP{border-top-color:var(--p)} .cD{border-top-color:var(--d)} .cW{border-top-color:var(--w)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-top:6px}
-.tA{background:var(--a2);color:var(--a)} .tP{background:var(--p2);color:var(--p)} .tD{background:var(--d2);color:var(--d)} .tW{background:var(--w2);color:var(--w)}
+.tA{background:var(--a2);color:var(--a)} .tC{background:#e0f2f1;color:#0f766e} .tP{background:var(--p2);color:var(--p)} .tD{background:var(--d2);color:var(--d)} .tW{background:var(--w2);color:var(--w)}
 .small{font-size:13px;color:var(--mut)}
 /* diagramma decisionale */
 .flow{background:var(--card);border-radius:14px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -35,7 +35,7 @@ h3{font-size:17px;margin:18px 0 8px}
 .sit{background:#f7f8fb;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .go{font-size:26px;color:var(--mut);text-align:center}
 .ans{border-radius:10px;padding:10px 14px;font-weight:600;display:flex;align-items:center}
-.aA{background:var(--a2);color:var(--a)} .aP{background:var(--p2);color:var(--p)} .aD{background:var(--d2);color:var(--d)} .aW{background:var(--w2);color:var(--w)} .aN{background:var(--no2);color:var(--no)}
+.aA{background:var(--a2);color:var(--a)} .aC{background:#e0f2f1;color:#0f766e} .aP{background:var(--p2);color:var(--p)} .aD{background:var(--d2);color:var(--d)} .aW{background:var(--w2);color:var(--w)} .aN{background:var(--no2);color:var(--no)}
 .ans .key{width:34px;min-width:34px;height:34px;font-size:18px}
 /* passi */
 ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
@@ -81,177 +81,97 @@ footer{color:var(--mut);font-size:12px;text-align:center;margin-top:30px}
 <body>
 <header>
   <h1>🚆 DB Flotte ETR1000 — come aggiornarlo e quale voce usare</h1>
-  <p>Guida visiva del terminale developer (<b>AVVIA_DEVELOPER.bat</b>) · sezione «AGGIORNAMENTO DB FLOTTE»</p>
+  <p>Guida visiva del terminale developer (<span class="mono">AVVIA_DEVELOPER.bat</span>) · sezione «AGGIORNAMENTO DB FLOTTE»</p>
 </header>
 <main>
+<p class="lead">Scegli la voce in base alla <b>tua situazione</b>: <b>A</b> se hai la memoria precedente, <b>P</b> al primo utilizzo,
+<b>C</b> se il file Excel è già completo. Ogni voce, se interrotta, <b>riprende da dove si era fermata</b> rilanciandola con gli stessi file.</p>
+<div class="toc"><a href="#voci">Le voci</a><a href="#quale">Quale voce?</a><a href="#cartella">La cartella DB_ETR1000</a>
+<a href="#a">Voce A passo per passo</a><a href="#p">Voce P</a><a href="#ripresa">Ripresa</a><a href="#problemi">Problemi</a></div>
 
-<p class="lead">Ti servono <b>solo quattro voci</b>. Nella maggior parte dei casi userai sempre e solo la voce <b>A</b>.</p>
-<nav class="toc">
-  <a href="#voci">Le 4 voci</a><a href="#scegli">Quale voce?</a><a href="#oggi">Il tuo caso di oggi</a>
-  <a href="#passi">Voce A passo per passo</a><a href="#file">I file</a><a href="#0d">A cosa serviva 0D</a>
-  <a href="#vecchie">Vecchie voci → nuove</a><a href="#problemi">Problemi</a>
-</nav>
-
-<h2 id="voci">1 · Le 4 voci</h2>
-<div class="grid g4">
-  <div class="card cA"><h3><span class="key kA">A</span>AGGIORNA</h3>
-    Hai cambiato <b>Codice o Rev</b> nel foglio CONFIG e i PDF in DOC_FLOTTE.<br>
-    Aggiorna Funzioni AI e Requisiti <b>solo dei documenti cambiati</b>, la memoria e i dati della pagina, e copia i file.
-    <div class="tag tA">la voce di tutti i giorni</div></div>
-  <div class="card cP"><h3><span class="key kP">P</span>PRIMO UTILIZZO</h3>
-    File Excel nuovo, con Funzioni AI e Requisiti <b>mai compilati</b>.<br>
-    Analisi completa + memoria + dati della pagina + pagina <span class="mono">DBFlotte1000.html</span>.
-    <div class="tag tP">una volta sola</div></div>
-  <div class="card cD"><h3><span class="key kD">D</span>DATI PAGINA</h3>
-    Hai modificato <b>a mano</b> Funzioni o Requisiti, oppure il file Excel era aperto alla fine della voce A, oppure il calcolo si è interrotto.<br>
-    Riscrive solo i dati letti dalla pagina.
-    <div class="tag tD">solo se serve</div></div>
-  <div class="card cW"><h3><span class="key kW">W</span>PAGINA WEB</h3>
-    Hai <b>perso</b> <span class="mono">DBFlotte1000.html</span>.<br>
-    La ricrea in pochi secondi. La pagina non contiene dati: <b>non va mai rigenerata</b> per un aggiornamento.
-    <div class="tag tW">quasi mai</div></div>
+<h2 id="voci">1 · Le voci</h2>
+<div class="grid g5">
+ <div class="card cA"><h3><span class="key kA">A</span>AGGIORNA</h3>
+  CONFIG aggiornato, Funzioni AI e Requisiti dei documenti <b>precedenti</b>, c'è <span class="mono">MemoryDBFlotte1000.html</span> (o il file Excel) precedente.
+  <div class="tag tA">ad ogni nuova revisione</div></div>
+ <div class="card cP"><h3><span class="key kP">P</span>PRIMO UTILIZZO</h3>
+  Nessuna memoria e nessuna pagina: compilazione completa, controllo dei Rif. Pagina, memoria e pagina <b>creata di sicuro</b>.
+  <div class="tag tP">una volta sola</div></div>
+ <div class="card cC"><h3><span class="key kC">C</span>EXCEL COMPLETO</h3>
+  CONFIG, Funzioni AI e Requisiti già allineati, mancano memoria e pagina: le crea senza toccare i fogli.
+  <div class="tag tC">quando serve</div></div>
+ <div class="card cD"><h3><span class="key kD">D</span>DATI PAGINA</h3>
+  Hai corretto a mano Funzioni o Requisiti, o il file Excel era aperto a fine voce: riscrive solo i dati della pagina.
+  <div class="tag tD">solo se serve</div></div>
+ <div class="card cW"><h3><span class="key kW">W</span>PAGINA WEB</h3>
+  Hai perso <span class="mono">DBFlotte1000.html</span>: la ricrea. Non contiene dati, non va rigenerata a ogni aggiornamento.
+  <div class="tag tW">quasi mai</div></div>
 </div>
-<p class="small">La voce <b>G</b> apre questa guida. Le voci <b>1</b>, <b>0C</b> e <b>0M</b> sono «avanzate» (singoli passi). Le vecchie voci <b>0</b>, <b>0D</b> e <b>0W</b> funzionano ancora: corrispondono ad <b>A</b>, <b>D</b> e <b>W</b>.</p>
+<p class="small">La voce G apre questa guida. Le voci 1, 0C e 0M sono «avanzate» (singoli passi).</p>
 
-<h2 id="scegli">2 · Quale voce uso?</h2>
+<h2 id="quale">2 · Quale voce uso?</h2>
 <div class="flow nobreak">
-  <div class="q">Che cosa è cambiato dall'ultima volta?</div>
-  <div class="arrow">▼</div>
-  <div class="row"><div class="sit">📝 Ho cambiato <b>Codice o Rev</b> di uno o più documenti nel foglio <b>CONFIG</b> (e caricato i PDF nuovi in DOC_FLOTTE)</div><div class="go">➜</div><div class="ans aA"><span class="key kA">A</span>AGGIORNA</div></div>
-  <div class="row"><div class="sit">🆕 Ho un file Excel <b>nuovo</b>: i fogli Funzioni AI e Requisiti sono vuoti</div><div class="go">➜</div><div class="ans aP"><span class="key kP">P</span>PRIMO UTILIZZO</div></div>
-  <div class="row"><div class="sit">✍️ Ho corretto <b>a mano</b> celle di Funzioni o Requisiti, e la pagina mostra l'avviso giallo «file modificato dopo l'ultimo aggiornamento»</div><div class="go">➜</div><div class="ans aD"><span class="key kD">D</span>DATI PAGINA</div></div>
-  <div class="row"><div class="sit">⏹️ La voce A ha finito Funzioni e Requisiti ma dice «dati della pagina NON scritti» (Excel aperto o interruzione)</div><div class="go">➜</div><div class="ans aD"><span class="key kD">D</span>DATI PAGINA</div></div>
-  <div class="row"><div class="sit">⛔ La voce A si è fermata prima della fine (errore, <b>q</b>, Ctrl+C, Ollama spento)</div><div class="go">➜</div><div class="ans aA"><span class="key kA">A</span>rilancia la voce A</div></div>
-  <div class="row"><div class="sit">📄 Ho sostituito un PDF con uno <b>dello stesso nome</b> senza cambiare Codice/Rev, oppure ho eliminato un PDF</div><div class="go">➜</div><div class="ans aN"><span class="key kN">–</span>niente: la pagina lo legge da sola</div></div>
-  <div class="row"><div class="sit">🗑️ Non trovo più <span class="mono">DBFlotte1000.html</span></div><div class="go">➜</div><div class="ans aW"><span class="key kW">W</span>PAGINA WEB</div></div>
+ <div class="q">Com'è il tuo file Excel e cosa c'è nella cartella DB_ETR1000?</div>
+ <div class="arrow">▼</div>
+ <div class="row"><div class="sit">📝 Foglio CONFIG aggiornato (nuovi Codice/Rev), Funzioni AI e Requisiti ancora dei documenti precedenti, c'è <span class="mono">MemoryDBFlotte1000.html</span> precedente</div><div class="go">➜</div><div class="ans aA"><span class="key kA">A</span>AGGIORNA</div></div>
+ <div class="row"><div class="sit">🆕 Foglio CONFIG aggiornato, nessun <span class="mono">MemoryDBFlotte1000.html</span> né <span class="mono">DBFlotte1000.html</span></div><div class="go">➜</div><div class="ans aP"><span class="key kP">P</span>PRIMO UTILIZZO</div></div>
+ <div class="row"><div class="sit">✅ File Excel già completo (CONFIG, Funzioni AI e Requisiti), mancano memoria e pagina</div><div class="go">➜</div><div class="ans aC"><span class="key kC">C</span>EXCEL COMPLETO</div></div>
+ <div class="row"><div class="sit">✍️ Ho corretto a mano Funzioni o Requisiti (avviso giallo «file modificato» nella pagina)</div><div class="go">➜</div><div class="ans aD"><span class="key kD">D</span>DATI PAGINA</div></div>
+ <div class="row"><div class="sit">⛔ Una voce A o P si è fermata (q, Ctrl+C, errore, Ollama spento)</div><div class="go">➜</div><div class="ans aA">rilancia la stessa voce con gli stessi file</div></div>
+ <div class="row"><div class="sit">📄 Ho sostituito un PDF con uno dello stesso nome senza cambiare Codice/Rev</div><div class="go">➜</div><div class="ans aN">niente: la pagina lo legge da sola</div></div>
+ <div class="row"><div class="sit">🗑️ Non trovo più <span class="mono">DBFlotte1000.html</span></div><div class="go">➜</div><div class="ans aW"><span class="key kW">W</span>PAGINA WEB</div></div>
 </div>
 
-<h2 id="oggi" class="pb">3 · Il tuo caso di oggi</h2>
-<div class="box info">
-  <b>Situazione:</b> nel file Excel <span class="mono">DB Flotte ETR1000 Ver_2.2.xlsx</span> il foglio <b>CONFIG è aggiornato</b>, i PDF in
-  <span class="mono">DB_ETR1000/DOC_FLOTTE</span> sono aggiornati, ma i fogli <b>Funzioni</b> e <b>Requisiti</b> sono ancora quelli generati con il CONFIG
-  precedente. <span class="mono">MemoryDBFlotte1000.html</span> e <span class="mono">DBFlotte1000.html</span> sono del 07/12, cioè di prima delle modifiche.
-</div>
-<div class="box ok"><b>➜ Usa la voce <span class="key kA" style="width:30px;min-width:30px;height:30px;font-size:16px">A</span> e basta.</b>
-  <span class="mono">MemoryDBFlotte1000.html</span> del 07/12 è proprio il riferimento giusto: contiene il foglio CONFIG <i>di prima</i>, quindi la voce A
-  trova da sola i documenti cambiati. <b>Non</b> rigenerare <span class="mono">DBFlotte1000.html</span> (niente voce W) e <b>non</b> usare la voce 0C.</div>
+<h2 id="cartella">3 · La cartella sincronizzata DB_ETR1000</h2>
+<div class="tree">DB_ETR1000/                         (OneDrive su Windows = SharePoint)
+├── DB Flotte ETR1000 Ver_x.y.xlsx  ← sostituito a ogni aggiornamento (un solo file Excel)
+├── MemoryDBFlotte1000.html         ← scritto dalle voci A / P / C (stato della documentazione)
+├── DBFlotte1000.html               ← sempre la stessa: creata al PRIMO UTILIZZO
+└── DOC_FLOTTE/
+    └── &lt;configurazione&gt;/CONFIG/&lt;FRS|FS|FPD|…&gt;/&lt;Codice&gt;.pdf   ← aggiornati da te</div>
+<div class="box info">La pagina <span class="mono">DBFlotte1000.html</span> legge a ogni apertura il file Excel della sua cartella e mostra i PDF di
+<span class="mono">DOC_FLOTTE</span> <b>affiancati</b> ai dati, sia aperta dalla cartella sincronizzata su Windows sia da SharePoint.
+Le voci A, P e C scrivono <span class="mono">MemoryDBFlotte1000.html</span> direttamente in DB_ETR1000.</div>
+
+<h2 id="a" class="pb">4 · Voce A passo per passo</h2>
+<table>
+<tr><th>Step</th><th>Che cosa succede</th><th>Che cosa devi fare tu</th></tr>
+<tr><td class="c">1</td><td>Stato precedente: propone l'ultimo <span class="mono">MemoryDBFlotte1000.html</span> trovato.</td><td><b>S</b> per usarlo, <b>E</b> per scegliere un altro <span class="mono">MemoryDBFlotte1000.html</span> o il file Excel precedente.</td></tr>
+<tr><td class="c">2</td><td>File Excel con il foglio CONFIG aggiornato. Ricorda che i PDF aggiornati devono essere in <span class="mono">DB_ETR1000/DOC_FLOTTE</span>.</td><td>Scegli il file Excel; copia prima i PDF nuovi in DOC_FLOTTE.</td></tr>
+<tr><td class="c">3</td><td>Elenco degli FRS aggiornati (Codice e/o Rev) e dei PDF mancanti.</td><td><b>S</b> procede, <b>R</b> ricontrolla i PDF dopo averli copiati.</td></tr>
+<tr><td class="c">4</td><td>Funzioni trovate nell'indice di ogni FRS aggiornato: ✔ già nel foglio Funzioni, ✚ nuove, ✖ non trovate.</td><td>Leggi; le funzioni ✚ si aggiungono con la voce 2.</td></tr>
+<tr><td class="c">5.1</td><td>Per le funzioni dei documenti aggiornati svuota Rif. Pagina, Funzioni AI e i requisiti del documento precedente (tutte le configurazioni).</td><td>—</td></tr>
+<tr><td class="c">5.2</td><td>Calcola il nuovo Rif. Pagina, lo scrive nel file e te lo presenta. <b>Pausa di controllo.</b></td><td>Apri il file Excel, controlla, correggi a mano se serve, salva, chiudi e rispondi <b>S</b>.</td></tr>
+<tr><td class="c">5.3</td><td>CHECK delle funzioni aggiornate.</td><td>Solo se segnala anomalie: correggi o <b>C</b>.</td></tr>
+<tr><td class="c">5.4</td><td>Funzioni AI e Requisiti del documento nuovo: requisiti nuovi, eliminati, Description cambiate → match ricalcolato con le altre configurazioni. Restano solo righe del documento nuovo.</td><td>Ollama acceso.</td></tr>
+<tr><td class="c">6</td><td>Nuovo <span class="mono">MemoryDBFlotte1000.html</span> in DB_ETR1000 e dati della pagina nel file Excel.</td><td>—</td></tr>
+<tr><td class="c">7</td><td>A richiesta ricrea <span class="mono">DBFlotte1000.html</span> (di solito NON serve).</td><td>Invio = no.</td></tr>
+</table>
+
+<h2 id="p">5 · Voce P (primo utilizzo)</h2>
 <ol class="steps">
-  <li class="you"><span class="who wy">tu</span><b>Chiudi il file Excel</b> e assicurati che Ollama sia acceso.</li>
-  <li class="you"><span class="who wy">tu</span>Apri <b>AVVIA_DEVELOPER.bat</b>, scrivi <b>A</b> e premi Invio.</li>
-  <li><span class="who wp">programma</span>Ti chiede <b>quale file Excel aggiornare</b> se ce n'è più d'uno: scegli <span class="mono">DB Flotte ETR1000 Ver_2.2.xlsx</span>
-    (la scelta viene ricordata).</li>
-  <li><span class="who wp">programma</span>Ti mostra il <b>riferimento</b> (deve essere «foglio CONFIG del <b>07/12/2026</b>…») e l'<b>elenco dei documenti cambiati</b>.
-    Se l'elenco è quello che ti aspetti rispondi <b>S</b>.
-    <div class="box warn" style="margin:8px 0 0">Se invece dice <b>«Nessun documento cambiato»</b> (la memoria è stata riscritta dopo la modifica del CONFIG, ad esempio con la voce 0C):
-    rispondi <b>E</b> e scegli un file Excel <b>precedente</b>, ad esempio la copia in <span class="mono">DB_FLOTTE HISTORY OPZ. 0/2026-12-07_…/</span>
-    o in <span class="mono">_OLD/</span>. Il programma ricalcola l'elenco: conferma con <b>S</b>.</div></li>
-  <li><span class="who wp">programma</span>Aggiorna Funzioni AI e Requisiti dei soli documenti cambiati (STEP 0-5). Quando serve, ti chiede in <b style="color:#b38600">GIALLO</b>
-    di inserire un numero di pagina nel file Excel: fallo, <b>salva e chiudi</b> il file e rispondi <b>S</b>.</li>
-  <li><span class="who wp">programma</span>Salva la nuova memoria (<span class="mono">MemoryDBFlotte1000.html</span>) e scrive nel file Excel i <b>dati della pagina</b>
-    (quello che prima faceva la voce 0D).</li>
-  <li class="you"><span class="who wy">tu</span>Alla domanda «Copio questi file nella cartella sincronizzata?» rispondi <b>S</b>. Nella cartella
-    <span class="mono">DB_ETR1000</span> sposta altrove il file Excel <b>vecchio</b> (se ne restano due, la pagina chiede quale aprire).</li>
-  <li class="you"><span class="who wy">tu</span>Apri <span class="mono">DBFlotte1000.html</span> (la stessa di sempre): mostra i dati nuovi e i PDF aggiornati. ✅</li>
+ <li class="you"><span class="who wy">tu</span>Scegli il file Excel con il foglio CONFIG aggiornato (PDF già in DOC_FLOTTE).</li>
+ <li><span class="who wp">programma</span>Calcola il Rif. Pagina di tutte le funzioni (come la voce 3).</li>
+ <li class="you"><span class="who wy">tu</span><b>Controlla sempre i riferimenti di pagina</b> nel file Excel e correggili a mano, poi rispondi <b>S</b>.</li>
+ <li><span class="who wp">programma</span>Compila Funzioni AI e Requisiti (come la voce 1).</li>
+ <li><span class="who wp">programma</span>Crea <span class="mono">MemoryDBFlotte1000.html</span>, i dati della pagina e <b>sempre</b> <span class="mono">DBFlotte1000.html</span> in DB_ETR1000. ✅</li>
 </ol>
 
-<h3>Cosa vedrai nel terminale (esempio)</h3>
-<pre class="term">  A · AGGIORNA IL DB FLOTTE
-<span class="y">  Quale file Excel vuoi aggiornare? (di solito il più recente, con il foglio CONFIG aggiornato)
-     1) DB Flotte ETR1000 Ver_2.2.xlsx   (modificato il 08/12/2026 10:05)
-     2) DB Flotte ETR1000 Ver_2.1_tbupdated.xlsx   (modificato il 26/11/2026 08:42)  ← EXCEL_PATH attuale
-  ➜ Numero del file [Invio = 2, q = esci]: </span>1
-  <span class="g">✔</span> File Excel da aggiornare: DB Flotte ETR1000 Ver_2.2.xlsx
+<h2 id="ripresa">6 · Interruzioni e ripresa</h2>
+<div class="box ok">Se interrompi la voce A o P (q, Ctrl+C, chiusura della finestra) i passi completati restano salvati.
+Rilancia la <b>stessa voce</b> con gli <b>stessi file</b> (stesso stato precedente e stesso file Excel): il programma chiede
+«Riprendo da dove si era fermata?» e salta gli step già fatti. Le tue correzioni dei Rif. Pagina restano.
+<span class="mono">MemoryDBFlotte1000.html</span> viene scritto solo alla fine, quindi il riferimento non cambia finché la voce non è completata.</div>
 
-  📖 Foglio CONFIG attuale (DB Flotte ETR1000 Ver_2.2.xlsx): 106 DOC ID
-  🧾 Riferimento: foglio CONFIG del <span class="c">07/12/2026 19:55</span> (file Excel DB Flotte ETR1000 Ver_2.1_tbupdated.xlsx)
-  🔁 Documenti cambiati (Codice o Rev diversi): 2
-    • FRS  FRS_Vehicle [VZI_Base]: 3EST000224-9984 rev C → 3EST000224-9984 rev D  (rev)
-    • FS   FS_Brake [VZ_FR]: 3EST000310-1120 rev B → 3EST000310-1120 rev C  (rev)
-<span class="y">  Verranno rielaborati in Funzioni e Requisiti SOLO i 2 documenti elencati sopra.
-  ➜ Procedo? [S = sì, E = altro riferimento, q = esci]: </span>S
-  …STEP 0 → STEP 5…
-  [ 98%] Dati della pagina DBFlotte1000.html nel file Excel…
-<span class="y">  ➜ Copio questi file nella cartella sincronizzata? [S = sì, N = no]: </span>S
-  <span class="g">✔ AGGIORNAMENTO COMPLETATO</span></pre>
-
-<h2 id="passi" class="pb">4 · Cosa fa la voce A, passo per passo</h2>
-<table class="nobreak">
-<tr><th style="width:120px">Passo</th><th>Che cosa succede</th><th style="width:220px">Che cosa devi fare tu</th></tr>
-<tr><td><b>Verifiche</b></td><td>Mostra il file Excel da aggiornare, il foglio CONFIG di riferimento (data e file) e i documenti cambiati.</td><td>Controlla l'elenco: <b>S</b> per procedere, <b>E</b> per cambiare riferimento.</td></tr>
-<tr><td><b>STEP 0</b></td><td>Legge il foglio CONFIG attuale e lo tiene da parte come nuova memoria. Copia il file Excel in <span class="mono">DB_FLOTTE HISTORY OPZ. 0/</span>.</td><td>—</td></tr>
-<tr><td><b>STEP 1</b></td><td>FRS cambiati: svuota Rif. Pagina e Funzioni AI delle loro funzioni (o scrive «LINK DOCUMENTALE NON INSERITO» se il PDF manca) e le celle dei Requisiti. Altri documenti cambiati (FS, FPD, WT…): <b style="color:#c0392b">X</b> rossa nel Rif. Pagina.</td><td>Più tardi: sostituisci le X rosse con la nuova pagina.</td></tr>
-<tr><td><b>STEP 2</b></td><td>Cerca il nuovo numero di pagina di ogni funzione nei PDF nuovi.</td><td>Se te lo chiede: scrivi le pagine mancanti nel file Excel, salva, chiudi, <b>S</b>.</td></tr>
-<tr><td><b>STEP 3</b></td><td>Controlla che ogni funzione sia in uno stato valido.</td><td>Anomalie: correggi e <b>S</b>, oppure <b>C</b> per la correzione automatica.</td></tr>
-<tr><td><b>STEP 4</b></td><td>Ricalcola con l'AI Funzioni AI e Requisiti dei soli documenti cambiati (più eventuali celle vuote per sbaglio).</td><td>Attendi (percentuale e tempo stimato a video).</td></tr>
-<tr><td><b>STEP 5</b></td><td>Salva la nuova memoria: <span class="mono">db_config/config_db.json</span> e <span class="mono">MemoryDBFlotte1000.html</span>.</td><td>—</td></tr>
-<tr><td><b>Dati pagina</b></td><td>Scrive nel foglio nascosto <span class="mono">_ATM_WEB</span> del file Excel i dati che legge <span class="mono">DBFlotte1000.html</span> (ex voce 0D).</td><td>—</td></tr>
-<tr><td><b>Copia</b></td><td>Propone di copiare file Excel e <span class="mono">MemoryDBFlotte1000.html</span> nella cartella sincronizzata.</td><td><b>S</b>, poi sposta il file Excel vecchio.</td></tr>
+<h2 id="problemi">7 · Problemi</h2>
+<table>
+<tr><th>Messaggio</th><th>Cosa fare</th></tr>
+<tr><td>«Nessun documento cambiato»</td><td>Lo stato precedente scelto è già aggiornato: allo step 3 rispondi <b>E</b> e scegli il <span class="mono">MemoryDBFlotte1000.html</span> o il file Excel precedente.</td></tr>
+<tr><td>«PDF non trovato in DOC_FLOTTE»</td><td>Copia il PDF in <span class="mono">DOC_FLOTTE/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/</span> e rispondi <b>R</b>.</td></tr>
+<tr><td>«dati della pagina NON scritti» (file Excel aperto)</td><td>Chiudi il file Excel e usa la voce <b>D</b>.</td></tr>
+<tr><td>Ollama non raggiungibile</td><td>Avvia Ollama e rilancia la stessa voce: riprende dallo step 5.4.</td></tr>
 </table>
-<div class="box warn"><b>Se la voce A si ferma prima della fine</b> (errore, <b>q</b>, Ctrl+C) la memoria <b>non</b> viene aggiornata: rilancia la voce A e gli stessi documenti
-verranno rielaborati. Se si ferma solo durante i «dati della pagina», Funzioni, Requisiti e memoria sono già a posto: esegui la voce <b>D</b>.</div>
-
-<h2 id="file">5 · I file: che cosa sono e chi li scrive</h2>
-<div class="files">
-  <div class="file"><span class="ico">📊</span><b>File Excel</b>Fogli CONFIG, Funzioni, Requisiti + foglio nascosto <span class="mono">_ATM_WEB</span> con i dati della pagina.<br><span class="small">Scritto da: A, P, D</span></div>
-  <div class="file"><span class="ico">🧾</span><b>MemoryDBFlotte1000.html</b>Copia (solo testo) del foglio CONFIG <b>dell'ultimo aggiornamento completato</b>. È il «prima» con cui la voce A confronta il CONFIG.<br><span class="small">Scritto da: A, P (0C, 0M)</span></div>
-  <div class="file"><span class="ico">🌐</span><b>DBFlotte1000.html</b>La pagina da aprire. <b>Non contiene dati</b>: a ogni apertura legge il file Excel della sua cartella e i PDF.<br><span class="small">Scritto da: P, W — una volta sola</span></div>
-  <div class="file"><span class="ico">📁</span><b>DOC_FLOTTE/</b>I PDF: <span class="mono">&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf</span>.<br><span class="small">Li aggiorni tu, a mano</span></div>
-</div>
-<h3>La cartella sincronizzata (SharePoint / OneDrive)</h3>
-<div class="tree">DB_ETR1000/
-├── DBFlotte1000.html                  ← la pagina (non si rigenera)
-├── MemoryDBFlotte1000.html            ← sostituita a ogni voce A
-├── DB Flotte ETR1000 Ver_2.2.xlsx     ← UN SOLO file Excel (sposta altrove il vecchio)
-└── DOC_FLOTTE/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf</div>
-<p class="small">Nella cartella del programma: <span class="mono">dist/&lt;data&gt;/</span> (pagine create), <span class="mono">db_config/</span> (memoria in JSON e copia della pagina memoria),
-<span class="mono">DB_FLOTTE HISTORY OPZ. 0/</span> e <span class="mono">_OLD/</span> (copie del file Excel di prima di ogni aggiornamento: servono come riferimento con <b>E</b>).</p>
-
-<h2 id="0d" class="pb">6 · A cosa serviva la voce 0D (ora inclusa nella voce A)</h2>
-<div class="grid g3 nobreak">
-  <div class="card"><h3>1 · Il file Excel</h3>Funzioni e Requisiti aggiornati dalla vecchia voce 0.</div>
-  <div class="card"><h3>2 · I «dati della pagina»</h3>Indici, testi, spiegazioni AI delle differenze fra requisiti: calcolati dal programma e salvati nel foglio nascosto <span class="mono">_ATM_WEB</span>. La vecchia voce 0 <b>non</b> li scriveva: serviva la 0D.</div>
-  <div class="card"><h3>3 · La pagina</h3><span class="mono">DBFlotte1000.html</span> legge il foglio <span class="mono">_ATM_WEB</span>. Se i dati sono vecchi mostra l'avviso giallo «file modificato dopo l'ultimo aggiornamento».</div>
-</div>
-<div class="box ok">Ora la voce <b>A</b> fa 0 + 0D in un colpo solo. La voce <b>D</b> resta solo per i casi in cui serve riscrivere i dati della pagina senza
-toccare Funzioni e Requisiti (modifiche a mano, file aperto, interruzione).</div>
-
-<h2 id="vecchie">7 · Vecchie voci → nuove voci</h2>
-<table class="nobreak">
-<tr><th>Prima dovevi fare</th><th class="c">Ora</th><th>Note</th></tr>
-<tr><td><b>0</b> (OPZIONE 0 TOTAL) e poi <b>0D</b></td><td class="c"><span class="key kA" style="width:30px;min-width:30px;height:30px;font-size:16px">A</span></td><td>Più le verifiche iniziali (file Excel, riferimento, elenco documenti) e la copia nella cartella sincronizzata. Scrivere <b>0</b> esegue la voce A.</td></tr>
-<tr><td><b>1</b>, poi <b>0C</b>, poi <b>0W</b></td><td class="c"><span class="key kP" style="width:30px;min-width:30px;height:30px;font-size:16px">P</span></td><td>Primo utilizzo in un'unica voce.</td></tr>
-<tr><td><b>0D</b></td><td class="c"><span class="key kD" style="width:30px;min-width:30px;height:30px;font-size:16px">D</span></td><td>Stessa funzione (scrivere 0D funziona ancora).</td></tr>
-<tr><td><b>0W</b> / AVVIA_WEB.bat</td><td class="c"><span class="key kW" style="width:30px;min-width:30px;height:30px;font-size:16px">W</span></td><td>Stessa funzione (scrivere 0W funziona ancora).</td></tr>
-<tr><td><b>0C</b></td><td class="c">avanzata</td><td>Salva il CONFIG attuale come memoria <b>senza ricalcolare</b>. Se il CONFIG è diverso dalla memoria il programma ti avvisa e chiede conferma.</td></tr>
-<tr><td><b>0M</b></td><td class="c">avanzata</td><td>Ricrea solo <span class="mono">MemoryDBFlotte1000.html</span>. Non serve quasi mai.</td></tr>
-</table>
-
-<h2 id="problemi">8 · Regole d'oro e problemi frequenti</h2>
-<div class="grid g2">
-  <div class="box bad nobreak"><b>❌ Da non fare</b><ul style="margin:6px 0 0;padding-left:20px">
-    <li>Usare la voce <b>0C</b> dopo aver modificato il foglio CONFIG e prima della voce A: la memoria diventerebbe il CONFIG nuovo e la voce A non vedrebbe più i cambiamenti.</li>
-    <li>Rigenerare <span class="mono">DBFlotte1000.html</span> a ogni aggiornamento: non serve.</li>
-    <li>Lasciare due file Excel nella cartella sincronizzata.</li>
-    <li>Tenere aperto il file Excel mentre il programma lavora.</li></ul></div>
-  <div class="box ok nobreak"><b>✅ Da fare</b><ul style="margin:6px 0 0;padding-left:20px">
-    <li>Prima aggiorna CONFIG <b>e</b> PDF, poi la voce A.</li>
-    <li>Leggi l'elenco dei documenti cambiati prima di rispondere S.</li>
-    <li>Segui le istruzioni in <b style="color:#b38600">giallo</b>.</li>
-    <li>Sostituisci le <b style="color:#c0392b">X</b> rosse nel Rif. Pagina con la pagina nuova.</li></ul></div>
-</div>
-<table class="nobreak">
-<tr><th>Cosa vedi</th><th>Cosa fare</th></tr>
-<tr><td>Voce A: «Nessun documento cambiato» ma tu hai modificato il CONFIG</td><td>Rispondi <b>E</b> e scegli il file Excel precedente (in <span class="mono">DB_FLOTTE HISTORY OPZ. 0/</span> o <span class="mono">_OLD/</span>) oppure la memoria con il numero di documenti cambiati atteso.</td></tr>
-<tr><td>Voce A: «Non trovo il foglio CONFIG dell'ultimo aggiornamento»</td><td><b>E</b> = indica il file Excel precedente · <b>G</b> = Funzioni e Requisiti sono già aggiornati, salvo solo memoria e dati pagina.</td></tr>
-<tr><td>Voce A: l'elenco dei documenti cambiati non è quello atteso</td><td><b>E</b> e scegli un altro riferimento; oppure <b>q</b> per uscire senza modifiche.</td></tr>
-<tr><td>«Dati della pagina web NON scritti nel file Excel»</td><td>Chiudi il file in Excel ed esegui la voce <b>D</b>.</td></tr>
-<tr><td>Pagina: avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati»</td><td>Voce <b>A</b> se hai cambiato il CONFIG, altrimenti voce <b>D</b>; poi ricopia il file Excel.</td></tr>
-<tr><td>Pagina: «Il file … non contiene ancora i dati della pagina web»</td><td>Voce <b>D</b> (o <b>P</b> se Funzioni e Requisiti sono vuoti), poi ricopia il file Excel.</td></tr>
-<tr><td>«Analisi AI non avviabile: Ollama non raggiungibile»</td><td>Avvia Ollama e rilancia la voce <b>A</b>.</td></tr>
-<tr><td>Pagina: «Il PDF non è nella cartella DOC_FLOTTE»</td><td>Carica il PDF nel percorso indicato: <span class="mono">DOC_FLOTTE/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf</span>.</td></tr>
-</table>
-
-<footer>AskTrainMind · GUIDA_AGGIORNAMENTO.html (versione PDF: GUIDA_AGGIORNAMENTO.pdf) · dettagli tecnici: USER.md e README.md</footer>
+<footer>AskTrainMind · GUIDA_AGGIORNAMENTO.html · dettagli: USER.md, guide/DEVELOPER.md</footer>
 </main>
 </body>
 </html>

@@ -15,7 +15,12 @@ ONEDRIVE_DOCS_ROOT = Path(
     r"C:\Users\2954534.UTENTI\OneDrive - Gruppo Ferrovie Dello Stato\Documenti - Ingegneria ETR - Trenitalia\DB_ETR1000\DOC_FLOTTE"
 )
 
-# ── Modello AI locale (Ollama) ─────────────────────────────────────────────
+# ── Cartella sincronizzata DB_ETR1000 (OneDrive / SharePoint) ─────────────
+# Contiene: il file Excel aggiornato, MemoryDBFlotte1000.html (stato della
+# documentazione), DBFlotte1000.html (creata una sola volta) e DOC_FLOTTE con
+# i PDF. None = cartella che contiene ONEDRIVE_DOCS_ROOT.
+DB_ETR1000_DIR = None
+
 # ── Modello AI locale (Ollama) ─────────────────────────────────────────────
 # Scelta del modello: il compito è ragionamento comparativo su testo
 # tecnico in inglese con output JSON vincolato. Serve un modello che
@@ -810,7 +815,7 @@ WEB_QA_MAX_SECTION_PAGES = 12
 # ═══════════════════════════════════════════════════════════════════════════
 # CONOSCENZA DELL'AI (addestramento dal terminale developer)
 # ═══════════════════════════════════════════════════════════════════════════
-# Cartella della conoscenza appresa (vedi README.md, Parte 4). Contiene file JSON
+# Cartella della conoscenza appresa (vedi guide/AI_E_MATCH.md). Contiene file JSON
 # modificabili anche a mano: glossario.json (concetti, significati, relazioni),
 # domande.json (domande in sospeso dell'AI), passaggi.json (frasi dei
 # documenti di addestramento), fonti.json (documenti gia' letti).
@@ -829,7 +834,7 @@ KNOWLEDGE_MAX_QUESTIONS = 40
 # Pagine di un documento lette al massimo durante l'addestramento (0 = tutte)
 KNOWLEDGE_MAX_PAGES = 0
 # Cartelle proposte di default per l'addestramento (separate da ";")
-KNOWLEDGE_TRAIN_DIRS = [Path(__file__).with_name("docs")]
+KNOWLEDGE_TRAIN_DIRS = [ONEDRIVE_DOCS_ROOT]
 # Frasi dei documenti conservate al massimo per ogni concetto
 KNOWLEDGE_MAX_PASSAGES = 8
 # Durante l'addestramento chiede all'AI locale (Ollama, se attiva) una
@@ -860,8 +865,9 @@ QUESTION_SHEET_SAVE_SECONDS = 20     # ...e non piu' spesso di ogni N secondi (v
 # copia del file Excel.
 USER_DIR = Path(__file__).with_name("User")
 # Rigenera automaticamente la cartella User dopo ogni operazione del menu
-# developer che modifica il file Excel o la conoscenza dell'AI.
-USER_AUTO_EXPORT = True
+# developer che modifica il file Excel o la conoscenza dell'AI. Di default no:
+# la pagina da usare è DBFlotte1000.html nella cartella sincronizzata DB_ETR1000.
+USER_AUTO_EXPORT = False
 # Da dove la pagina utente mostra i PDF:
 #   "relative"   → percorsi relativi alla pagina USER_DOCS_FOLDER/<config>/CONFIG/
 #                  <tipo>/<file>, ricavati dai link SharePoint del file Excel: la

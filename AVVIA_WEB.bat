@@ -1,9 +1,9 @@
 @echo off
-REM AskTrainMind - PAGINA WEB DBFlotte1000.html (voce W, da eseguire UNA SOLA VOLTA)
-REM Crea in dist\<AAAA-MM-GG>\ solo la pagina DBFlotte1000.html e LEGGIMI.txt (pochi secondi,
-REM il file Excel non viene modificato) e la apre. Copiala nella cartella sincronizzata DB_ETR1000
-REM accanto al file Excel e a DOC_FLOTTE: a ogni apertura legge il file Excel della sua cartella.
-REM I dati della pagina e MemoryDBFlotte1000.html li creano le voci A / P. Guida: GUIDA_AGGIORNAMENTO.html
+REM AskTrainMind - PAGINA WEB DBFlotte1000.html (voce W, di solito UNA SOLA VOLTA)
+REM Crea DBFlotte1000.html direttamente nella cartella sincronizzata DB_ETR1000 (accanto al file Excel,
+REM a MemoryDBFlotte1000.html e a DOC_FLOTTE) e la apre. Se DB_ETR1000 non esiste su questo computer
+REM la crea in dist\<AAAA-MM-GG>\. A ogni apertura la pagina legge il file Excel della sua cartella:
+REM non va rigenerata dopo gli aggiornamenti (voci A / P / C). Guida: USER.md
 cd /d "%~dp0"
 chcp 65001 >nul
 set "PY="

@@ -100,13 +100,20 @@ q.oninput=()=>{{const t=q.value.toLowerCase().trim();for(const r of rows)r.hidde
 
 
 def write(table: dict | None = None, out_dirs: list[Path] | None = None, progress=print) -> list[Path]:
-    """Scrive MemoryDBFlotte1000.html (default: dist/<oggi>/ e db_config/). Ritorna i file scritti."""
+    """
+    Scrive MemoryDBFlotte1000.html. Default: cartella sincronizzata DB_ETR1000
+    (accanto al file Excel) e db_config/; se DB_ETR1000 non esiste su questo
+    computer, dist/<oggi>/ al suo posto. Ritorna i file scritti (il primo è
+    quello da tenere accanto al file Excel).
+    """
     table = table or config_db.reference()[0]
     if not table:
         progress(f"  ⚠️ {PAGE_NAME} non creata: nessuna memoria del foglio CONFIG (usa la voce A o P).")
         return []
     if out_dirs is None:
-        out_dirs = [Path(cfg.DIST_DIR) / datetime.now().strftime("%Y-%m-%d"), Path(cfg.CONFIG_DB_FILE).parent]
+        sync = config_db.db_dir()
+        first = sync if sync.is_dir() else Path(cfg.DIST_DIR) / datetime.now().strftime("%Y-%m-%d")
+        out_dirs = [first, Path(cfg.CONFIG_DB_FILE).parent]
     text = build_html(table)
     done = []
     for d in out_dirs:
@@ -121,8 +128,9 @@ def write(table: dict | None = None, out_dirs: list[Path] | None = None, progres
             progress(f"  ⚠️ {PAGE_NAME} non scritta in {d}: {exc}")
     if done:
         progress(f"  🧾 {PAGE_NAME} (memoria del foglio CONFIG al {table.get('created', '')}): {done[0]}")
-        progress(f"     Copiala nella cartella sincronizzata accanto al file Excel e a "
-                 f"{getattr(cfg, 'OPZIONE0_PAGE_NAME', 'DBFlotte1000.html')}.")
+        if not config_db.db_dir().is_dir():
+            progress(f"     Copiala nella cartella sincronizzata DB_ETR1000 accanto al file Excel e a "
+                     f"{getattr(cfg, 'OPZIONE0_PAGE_NAME', 'DBFlotte1000.html')}.")
     return done
 
 

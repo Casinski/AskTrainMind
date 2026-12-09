@@ -440,10 +440,14 @@ def _run(start_from_func_id: str, ctx: dict) -> int:
         only = params.only_cells
         groups_on = {(t.func_id, t.doc_id) for t in all_targets if (t.row, t.col) in only}
         base = _req_norm(cfg.REQ_BASE_CONFIG)
+        # Voce A: nei gruppi dei documenti aggiornati i requisiti di tutte le
+        # configurazioni vengono rimatchati (le loro "Funzioni AI" no)
+        req_groups = {(_req_norm(f), _req_norm(d)) for f, d in (params.req_groups or ())}
         all_targets = [t for t in all_targets
                        if (t.row, t.col) in only
                        or ((t.func_id, t.doc_id) in groups_on
-                           and _req_norm(t.config_name) == base)]
+                           and _req_norm(t.config_name) == base)
+                       or (_req_norm(t.func_id), _req_norm(t.doc_id or "")) in req_groups]
     old_archive.add_scope(
         f"Foglio {cfg.SHEET_FUNZIONI}: {len(all_targets)} celle 'Funzioni AI' "
         f"candidate in {len({t.func_id for t in all_targets})} funzioni"

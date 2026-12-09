@@ -201,12 +201,18 @@ def load_html(path: Path) -> dict | None:
     return table if isinstance(table, dict) and isinstance(table.get("docs"), list) else None
 
 
+def db_dir() -> Path:
+    """Cartella sincronizzata DB_ETR1000 (file Excel, memoria, pagina web e DOC_FLOTTE)."""
+    d = getattr(cfg, "DB_ETR1000_DIR", None)
+    return Path(d) if d else Path(cfg.ONEDRIVE_DOCS_ROOT).parent
+
+
 def memory_candidates() -> list[Path]:
     """Dove può trovarsi la memoria: db_config/ (JSON e pagina) e cartelle del file Excel / sincronizzata."""
     name = getattr(cfg, "MEMORY_PAGE_NAME", "MemoryDBFlotte1000.html")
     folders = [Path(cfg.CONFIG_DB_FILE).parent, Path(cfg.EXCEL_PATH).parent]
     try:
-        folders.append(Path(cfg.ONEDRIVE_DOCS_ROOT).parent)
+        folders.append(db_dir())
     except Exception:
         pass
     out = [Path(cfg.CONFIG_DB_FILE)]
