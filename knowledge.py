@@ -6,7 +6,7 @@ sistemi, loop, sensori, centraline, configurazioni del treno...) appresi
 dai documenti e dalle risposte del developer.
 
 Tutto e' salvato in file JSON leggibili e modificabili a mano nella cartella
-KNOWLEDGE_DIR (default: ./knowledge, vedi README.md, Parte 4):
+KNOWLEDGE_DIR (default: ./knowledge, vedi guide/AI_E_MATCH.md):
 
     glossario.json  concetti appresi: significato, dettagli, relazioni
                     (componenti, sensori, centraline, tarature, eventi TCMS,
@@ -341,7 +341,7 @@ def _migrate() -> None:
             log.info(f"Conoscenza importata da {old} ({len(terms)} termini)")
         except Exception as exc:
             log.warning(f"Vecchio glossario {old} non importato: {exc}")
-    _write("glossary", {"_info": "Conoscenza dell'AI di AskTrainMind: modificabile a mano (vedi README.md, Parte 4)",
+    _write("glossary", {"_info": "Conoscenza dell'AI di AskTrainMind: modificabile a mano (vedi guide/AI_E_MATCH.md)",
                         "terms": terms})
     if ignored and not path("questions").exists():
         _write("questions", {"pending": [], "ignored": [], "ignored_terms": ignored})

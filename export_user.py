@@ -12,7 +12,7 @@ Aggiorna la cartella User/ per l'UTENTE FINALE (nessuna installazione):
                            SharePoint che contiene DOC_FLOTTE (USER_PDF_SOURCE =
                            "relative"); con "local" i PDF vengono copiati in docs/
   User/<DB Flotte>.xlsx    copia del file Excel all'ultimo aggiornamento
-  User/LEGGIMI.txt         istruzioni per l'utente (la guida completa è README.md)
+  User/LEGGIMI.txt         istruzioni per l'utente (guida: guide/PAGINA_WEB.md)
 
 Viene eseguito dal menu developer (asktrainmind_dev.py) dopo ogni
 operazione che modifica i dati, oppure a mano:
@@ -42,14 +42,18 @@ log = logging.getLogger("export_user")
 
 
 def guide_markdown() -> str:
-    """Guida della pagina web (pulsante ❔ Guida): Parte 2 di README.md, fra i marcatori GUIDA."""
-    try:
-        text = (PROGRAM_DIR / "README.md").read_text(encoding="utf-8")
-        m = re.search(r"<!-- GUIDA:INIZIO -->\s*(.*?)\s*<!-- GUIDA:FINE -->", text, re.S)
-    except OSError:
-        m = None
+    """Guida della pagina web (pulsante ❔ Guida): guide/PAGINA_WEB.md, fra i marcatori GUIDA."""
+    m = None
+    for src in (PROGRAM_DIR / "guide" / "PAGINA_WEB.md", PROGRAM_DIR / "README.md"):
+        try:
+            m = re.search(r"<!-- GUIDA:INIZIO -->\s*(.*?)\s*<!-- GUIDA:FINE -->",
+                          src.read_text(encoding="utf-8"), re.S)
+        except OSError:
+            continue
+        if m:
+            break
     if not m:
-        return "# Guida\n\nGuida non trovata: vedi README.md."
+        return "# Guida\n\nGuida non trovata: vedi guide/PAGINA_WEB.md."
     out, fence = [], False
     for line in m.group(1).splitlines():
         if line.lstrip().startswith("```"):
@@ -405,7 +409,7 @@ def export(progress=print, out_dir: Path | None = None, page_name: str = "AskTra
         if old.name != xp.name and not old.name.startswith("~$"):
             os.chmod(old, stat.S_IREAD | stat.S_IWRITE)
             old.unlink(missing_ok=True)
-    (out / "NEWUSER.md").unlink(missing_ok=True)      # sostituita da README.md (guida unica)
+    (out / "NEWUSER.md").unlink(missing_ok=True)      # sostituita da guide/PAGINA_WEB.md
     (out / "LEGGIMI.txt").write_text(README.format(page=page.name, xlsx=xp.name, date=data["meta"]["exported"],
                                                    n=len(details), k=len(kn["terms"])), encoding="utf-8")
     missing = sum(1 for d in details.values() for k in d["cards"]

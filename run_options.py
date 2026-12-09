@@ -103,6 +103,10 @@ class Option1Params:
     # ricalcolate; le altre configurazioni del gruppo servono solo da
     # riferimento al confronto e restano invariate (None = tutte).
     only_cells: set | None = None
+    # Con only_cells: gruppi (FUNC ID, DOC ID) i cui requisiti vengono
+    # estratti e rimatchati per TUTTE le configurazioni (voce A: documento
+    # aggiornato), anche se le loro celle "Funzioni AI" restano invariate.
+    req_groups: set | None = None
     # False = nessun commento "Not updated" sulle celle fuori ambito
     mark_not_updated: bool = True
 
