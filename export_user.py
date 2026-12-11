@@ -339,25 +339,24 @@ def build_data(progress=print, out: Path | None = None, mode: str | None = None,
     return data, info
 
 
-def write_shell(page: Path, sp_folder: str = "", folder_name: str = "") -> Path:
+def shell_html(page_name: str, sp_folder: str = "", folder_name: str = "", extra: dict | None = None) -> str:
     """
-    Pagina DBFlotte1000.html SENZA dati (voce 0W, da creare una sola volta): all'apertura
-    legge il file Excel della propria cartella (foglio nascosto _ATM_WEB, vedi web_data.py)
-    e i PDF di DOC_FLOTTE. Contiene interfaccia, avvio (loader.js) e visualizzatore PDF
-    integrato (pdf.js, per le anteprime web di SharePoint dove il browser blocca i PDF).
+    HTML della pagina DBFlotte1000.html senza dati: interfaccia, avvio (loader.js) e
+    visualizzatore PDF integrato (pdf.js). «extra» viene aggiunto a window.ATM_SHELL
+    (voce W1: indice dei documenti incorporati, vedi web_embedded.py).
     """
     import web_data
-    page = Path(page)
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     html = html.replace('<link rel="stylesheet" href="/static/app.css">', f"<style>\n{css}\n</style>")
-    shell = {"v": 1, "page": page.name, "memory": getattr(cfg, "MEMORY_PAGE_NAME", "MemoryDBFlotte1000.html"),
+    shell = {"v": 1, "page": page_name, "memory": getattr(cfg, "MEMORY_PAGE_NAME", "MemoryDBFlotte1000.html"),
              "docroot": str(getattr(cfg, "USER_DOCS_FOLDER", "DOC_FLOTTE")), "sheet": web_data.SHEET,
              "sheets": list(web_data.FP_SHEETS), "spFolder": sp_folder,
              "folder": folder_name or (sp_folder.rstrip("/").rsplit("/", 1)[-1] if sp_folder else "DB_ETR1000"),
-             "created": datetime.now().strftime("%d/%m/%Y %H:%M")}
+             "created": datetime.now().strftime("%d/%m/%Y %H:%M"), **(extra or {})}
     esc = lambda t: t.replace("</script", "<\\/script")
-    scripts = [f"<script>window.ATM_SHELL={json.dumps(shell, ensure_ascii=False)};</script>"]
+    blob = json.dumps(shell, ensure_ascii=False).replace("</", "<\\/")
+    scripts = [f"<script>window.ATM_SHELL={blob};</script>"]
     for name in re.findall(r'<script src="/static/([\w.]+)"></script>', html):
         js = (STATIC / name).read_text(encoding="utf-8")
         scripts.append(f'<script type="text/x-atm" data-name="{name}">/* {name} */\n{esc(js)}\n</script>')
@@ -367,7 +366,18 @@ def write_shell(page: Path, sp_folder: str = "", folder_name: str = "") -> Path:
             scripts.append(f'<script type="text/x-atm-lib" id="{sid}">{esc((vendor / name).read_text(encoding="utf-8"))}</script>')
     scripts.append(f"<script>/* loader.js */\n{esc((STATIC / 'loader.js').read_text(encoding='utf-8'))}\n</script>")
     html = re.sub(r'(?:<script src="/static/[\w.]+"></script>\s*)+', lambda _m: "\n".join(scripts) + "\n", html, count=1)
-    html = html.replace('<span id="statusText">Caricamento…</span>', '<span id="statusText">Lettura del file Excel…</span>')
+    return html.replace('<span id="statusText">Caricamento…</span>', '<span id="statusText">Lettura del file Excel…</span>')
+
+
+def write_shell(page: Path, sp_folder: str = "", folder_name: str = "") -> Path:
+    """
+    Pagina DBFlotte1000.html SENZA dati (voce 0W, da creare una sola volta): all'apertura
+    legge il file Excel della propria cartella (foglio nascosto _ATM_WEB, vedi web_data.py)
+    e i PDF di DOC_FLOTTE. Contiene interfaccia, avvio (loader.js) e visualizzatore PDF
+    integrato (pdf.js, per le anteprime web di SharePoint dove il browser blocca i PDF).
+    """
+    page = Path(page)
+    html = shell_html(page.name, sp_folder, folder_name)
     page.parent.mkdir(parents=True, exist_ok=True)
     tmp = page.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")

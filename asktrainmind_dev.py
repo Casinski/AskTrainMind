@@ -11,6 +11,8 @@ GUIDA_AGGIORNAMENTO.html, voce G):
   * P  PRIMO UTILIZZO: voce 1 + memoria + dati della pagina + pagina web;
   * D  solo i dati della pagina nel file Excel (ex 0D);
   * W  solo la pagina DBFlotte1000.html (ex 0W, AVVIA_WEB.bat);
+  * W1 pagina DBFlotte1000.html AUTONOMA con file Excel e PDF incorporati
+       (da caricare su SharePoint: l'utente non sceglie la cartella DB_ETR1000);
   * voci avanzate 1, 0C, 0M;
 e inoltre:
   * lancia le altre analisi che aggiornano il file Excel DB Flotte (opzioni 2-5);
@@ -25,6 +27,7 @@ Uso non interattivo (script, pianificazioni):
     python asktrainmind_dev.py --run A           # AGGIORNA (alias: 0)
     python asktrainmind_dev.py --run D           # dati della pagina nel file Excel (alias: 0D)
     python asktrainmind_dev.py --run W           # pagina web DBFlotte1000.html (alias: 0W)
+    python asktrainmind_dev.py --run W1          # pagina autonoma con Excel e PDF incorporati
     python asktrainmind_dev.py --questionai-export [percorso.xlsx]
     python asktrainmind_dev.py --questionai-import percorso.xlsx [--from-id N]
 """
@@ -162,6 +165,15 @@ def menu_items() -> list[tuple[str, str, str, callable]]:
          "questo computer: dist/<AAAA-MM-GG>/; pochi secondi, ex voce 0W). La pagina "
          "non contiene dati: a ogni apertura legge il file Excel della sua cartella e i PDF di DOC_FLOTTE, "
          "quindi NON va rigenerata quando cambiano documenti o file Excel.", opzione0_web),
+        ("W1", "Crea la pagina DBFlotte1000.html AUTONOMA con file Excel e PDF incorporati (da mettere su SharePoint)",
+         "Crea una pagina che contiene già il file Excel del DB Flotte della cartella DB_ETR1000 e TUTTI i PDF che "
+         "richiama (fogli Funzioni e CONFIG) da DOC_FLOTTE: l'utente la apre da SharePoint o con doppio clic senza "
+         "aggiungere la cartella ai suoi file né indicarne il percorso. Per contenere tempi e dimensioni: solo i PDF "
+         "richiamati, PDF identici incorporati una volta, compressione facoltativa (originale / compatta / ridotta, "
+         "W1_PDF_PROFILE) in più processi paralleli, cache dei PDF già elaborati (le volte successive rielabora solo "
+         "quelli nuovi o cambiati), scrittura a flusso; nella pagina ogni PDF si decodifica solo quando si apre. "
+         "Pagina creata in dist/<AAAA-MM-GG>_W1/ (o nella cartella indicata). È una fotografia: dopo le voci A / D "
+         "va ricreata. Se interrotta (Ctrl+C) riparte dai PDF già elaborati.", opzione0_web_embedded),
         ("G", "Apri la GUIDA visiva: quale voce usare in ogni situazione",
          "Apre GUIDA_AGGIORNAMENTO.html nel browser.", open_guide),
         ("0C", "Avanzata: salva il foglio CONFIG attuale come memoria + dati della pagina (senza ricalcolare)",
@@ -237,7 +249,7 @@ def show_menu(items) -> None:
         last = max(dist, key=lambda x: x.stat().st_mtime)
         print(f"  🌐 Ultima pagina {last.name} creata il "
               f"{time.strftime('%d/%m/%Y %H:%M', time.localtime(last.stat().st_mtime))} in {last.parent}")
-    groups = [("AGGIORNAMENTO DB FLOTTE — scegli la tua situazione (guida: voce G)", ("A", "P", "C", "D", "W", "G")),
+    groups = [("AGGIORNAMENTO DB FLOTTE — scegli la tua situazione (guida: voce G)", ("A", "P", "C", "D", "W", "W1", "G")),
               ("AGGIORNAMENTO DB FLOTTE — voci avanzate (singoli passi)", ("1", "0C", "0M")),
               ("ALTRE ANALISI DEL DB FLOTTE (aggiornano il file Excel)", ("2", "3", "4", "5", "18")),
               ("INTELLIGENZA ARTIFICIALE (addestramento e conoscenza)", ("6", "7", "15", "16", "8", "9", "10", "17")),
@@ -367,6 +379,10 @@ def opzione0_crea_db_config() -> None:
 
 def opzione0_web() -> None:
     outcome("Pagina web DBFlotte1000.html", subprocess.call([*python_cmd(), "opzione0.py", "--web"]))
+
+
+def opzione0_web_embedded() -> None:
+    outcome("Pagina autonoma DBFlotte1000.html (W1)", subprocess.call([*python_cmd(), "web_embedded.py"]))
 
 
 def opzione0_memory() -> None:

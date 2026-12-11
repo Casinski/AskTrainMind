@@ -918,6 +918,29 @@ MEMORY_PAGE_NAME = "MemoryDBFlotte1000.html"
 # Foglio nascosto (veryHidden) del file Excel con i dati per DBFlotte1000.html
 # (web_data.py): scritto dalle voci A, P, D e 0C.
 WEB_DATA_SHEET = "_ATM_WEB"
+# ── Voce W1: pagina AUTONOMA con file Excel e PDF incorporati (web_embedded.py) ──
+# Nome della pagina creata (in dist/<AAAA-MM-GG>_W1/ o nella cartella indicata):
+# l'utente la apre senza scegliere la cartella DB_ETR1000.
+W1_PAGE_NAME = OPZIONE0_PAGE_NAME
+# Compressione dei PDF incorporati (risultati in cache: le esecuzioni successive
+# rielaborano solo i PDF nuovi o cambiati):
+#   "originale" → PDF così come sono (la più veloce);
+#   "compatta"  → riscrittura senza perdita di qualità (PyMuPDF: oggetti
+#                 inutilizzati tolti, flussi compressi), di solito -5/-30%;
+#   "ridotta"   → "compatta" + immagini ricampionate a W1_IMAGE_DPI dpi in JPEG
+#                 (testo e disegni vettoriali restano identici): molto più
+#                 piccola per i documenti scansionati.
+W1_PDF_PROFILE = "compatta"
+W1_IMAGE_DPI = 150
+W1_JPEG_QUALITY = 80
+# Processi paralleli per la compressione (0 = numero di CPU - 1)
+W1_WORKERS = 0
+# Oltre questa dimensione (MB) il programma avvisa: le pagine molto grandi si
+# aprono lentamente e richiedono molta memoria del browser.
+W1_MAX_PAGE_MB = 2500
+# Cache dei PDF compressi e dell'indice delle impronte (None = HISTORY_DIR/w1_cache)
+W1_CACHE_DIR = None
+
 # Testi e colori delle celle "Funzioni AI" gestite dall'opzione 0
 FUNC_TXT_NOT_PRESENT = "FUNZIONE NON PRESENTE"
 # Sfondo di "LINK DOCUMENTALE NON INSERITO": colore tema 5 (Accent 2,

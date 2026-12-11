@@ -12,7 +12,10 @@
        e li mostra con il visualizzatore del browser oppure, nelle anteprime web
        (SharePoint/OneDrive/Teams, dove il browser blocca i PDF nei riquadri), con il
        visualizzatore integrato (pdf.js);
-     • avvia l'interfaccia (app.js, explore.js, offline.js incorporati come testo). */
+     • avvia l'interfaccia (app.js, explore.js, offline.js incorporati come testo).
+   Pagina AUTONOMA (voce W1, web_embedded.py): file Excel e PDF sono incorporati nella pagina
+   (blocchi <script type="application/x-atm-…"> in base64, indice in ATM_SHELL.embedded): non
+   serve scegliere nessuna cartella e ogni PDF viene decodificato solo quando si apre. */
 (function () {
 "use strict";
 const SH = window.ATM_SHELL || {};
@@ -38,6 +41,7 @@ const ORIGIN = String(self.origin || location.origin || "null");
 /* anteprima web (SharePoint/OneDrive/Teams/Outlook): iframe «about:srcdoc», blob:, origine opaca */
 const PREVIEW = PROTO === "blob:" || PROTO === "about:" || PROTO === "data:" || (ORIGIN === "null" && PROTO !== "file:") || (EMBEDDED && PROTO !== "file:");
 const HAS_PICKER = typeof window.showDirectoryPicker === "function";
+const EMB = SH.embedded || null;
 
 /* ════════════════════════════════════════════════════════════════════
    Lettura del file .xlsx (zip + XML)
@@ -374,6 +378,34 @@ function spCandidates() {
   return [...new Set(out)];
 }
 
+/* pagina AUTONOMA (voce W1): file Excel e PDF incorporati, in righe base64 allineate (una riga = 3 MiB) */
+function embBlob(id, type) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const parts = [];
+  for (const line of el.textContent.split("\n")) {
+    const b = line.trim();
+    if (!b) continue;
+    let u;
+    if (typeof Uint8Array.fromBase64 === "function") u = Uint8Array.fromBase64(b);
+    else { const bin = atob(b); u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); }
+    parts.push(u);
+  }
+  el.remove();                     // il testo base64 non serve più: memoria liberata
+  return new Blob(parts, {type: type || "application/octet-stream"});
+}
+function embSource() {
+  const x = EMB.excel || {};
+  let xlsx = null;
+  return {
+    kind: "emb", name: SH.folder || "DB_ETR1000",
+    async excels() { return [{name: x.name || "DB Flotte.xlsx", mtime: x.mtime || 0, size: x.size || 0}]; },
+    async read() { xlsx = xlsx || embBlob("atmXlsx"); if (!xlsx) throw new Error("file Excel incorporato non trovato nella pagina"); return xlsx.arrayBuffer(); },
+    async hasDocs() { return true; },
+    async file() { return null; },
+  };
+}
+
 /* ════════════════════════════════════════════════════════════════════
    PDF: indirizzi per il visualizzatore del browser e visualizzatore integrato (pdf.js)
    ════════════════════════════════════════════════════════════════════ */
@@ -381,9 +413,23 @@ const PDF = {
   viewer: "native",        // "native" (riquadro del browser) | "pdfjs" (visualizzatore integrato)
   src: null, files: {}, rel: {}, objs: {}, docs: new Map(),
   missing: {},
+  emb: {}, blobs: {}, burls: {},     // pagina autonoma (W1): fid → blocco incorporato, Blob e indirizzi blob:
+  embBlob(fid) {
+    const id = this.emb[fid];
+    if (id == null) return null;
+    if (!this.blobs[id]) this.blobs[id] = embBlob("atmPdf" + id, "application/pdf");
+    return this.blobs[id];
+  },
+  embUrl(fid) {
+    const id = this.emb[fid];
+    if (id == null) return "";
+    if (!this.burls[id]) { const b = this.embBlob(fid); this.burls[id] = b ? URL.createObjectURL(b) : ""; }
+    return this.burls[id];
+  },
   url(fid) { return (window.ATM_STATIC.files || {})[fid] || ""; },
   async bytes(fid) {
     const rel = this.rel[fid];
+    if (this.emb[fid] != null) { const b = this.embBlob(fid); if (b) return b.arrayBuffer(); throw new Error("PDF incorporato non trovato nella pagina"); }
     if (this.objs[fid]) return this.objs[fid].arrayBuffer();
     if (this.src && this.src.kind === "sp" && rel) return this.src.bytes(rel);
     const u = this.url(fid);
@@ -643,6 +689,13 @@ async function start(res, src) {
         if (++done % 50 === 0) UI.progress(`Collegamento dei PDF: ${done}/${Object.keys(PDF.rel).length}…`);
       }
     }));
+  } else if (src.kind === "emb") {
+    // PDF incorporati: l'indirizzo blob: si crea (e il PDF si decodifica) solo quando il riquadro lo mostra
+    for (const fid of Object.keys(files)) {
+      if (EMB.pdfs[fid] == null) { PDF.missing[fid] = PDF.rel[fid]; files[fid] = ""; continue; }
+      PDF.emb[fid] = EMB.pdfs[fid];
+      Object.defineProperty(files, fid, {enumerable: true, configurable: true, get: () => PDF.embUrl(fid)});
+    }
   } else if (src.kind === "sp") {
     for (const fid of Object.keys(files)) files[fid] = src.url(PDF.rel[fid]);
   } else if (PROTO !== "file:") {
@@ -652,13 +705,13 @@ async function start(res, src) {
   }
   S.missing = PDF.missing;
   const nMiss = Object.keys(PDF.missing).length;
-  if (nMiss && (src.kind === "dir" || src.kind === "list") && nMiss < Object.keys(files).length) {
+  if (nMiss && (src.kind === "dir" || src.kind === "list" || src.kind === "emb") && nMiss < Object.keys(files).length) {
     const list = [...new Set(Object.values(PDF.missing))].sort();
-    notes.push(`⚠️ <b>${list.length} PDF</b> indicati nel file Excel non sono nella cartella ${esc(DOCROOT)} (nei riquadri resta 🌐 SharePoint).
+    notes.push(`⚠️ <b>${list.length} PDF</b> indicati nel file Excel ${src.kind === "emb" ? `non erano nella cartella ${esc(DOCROOT)} quando è stata creata la pagina (${esc(EMB.created || SH.created || "")})` : `non sono nella cartella ${esc(DOCROOT)}`} (nei riquadri resta 🌐 SharePoint).
       <details><summary>Elenco dei file mancanti</summary><div class="as-miss">${list.map(esc).join("<br>")}</div></details>
-      Caricali nella cartella sincronizzata (percorso ${esc(DOCROOT)}/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf).`);
+      ${src.kind === "emb" ? "Il developer deve caricarli in " + esc(DOCROOT) + " e ricreare la pagina (voce W1)." : `Caricali nella cartella sincronizzata (percorso ${esc(DOCROOT)}/&lt;configurazione&gt;/CONFIG/&lt;tipo&gt;/&lt;Codice&gt;.pdf).`}`);
   }
-  if (res.changed.length) {
+  if (res.changed.length && src.kind !== "emb") {
     notes.push(`⚠️ Il file <b>${esc(res.name)}</b> è stato modificato (fogli ${res.changed.map(s => "<b>" + esc(s) + "</b>").join(", ")}) dopo l'ultimo aggiornamento dei dati della pagina
       (${esc(fmtDate(new Date(res.head.created)))}): la pagina mostra i dati di quell'aggiornamento. Esegui la voce <b>A</b> del programma (se hai cambiato il foglio CONFIG) oppure la voce <b>D</b>, poi ricopia qui il file.`);
   }
@@ -694,10 +747,12 @@ function topbar(src) {
   if (!st || $("#atmBar")) return;
   const d = document.createElement("div");
   d.id = "atmBar";
-  d.innerHTML = `<button class="btn small" id="atmChange" title="Scegli un'altra cartella o un altro file Excel">📂 ${esc(src.name || "File")}</button>` +
+  d.innerHTML = (src.kind === "emb"
+    ? `<span class="btn small" id="atmEmb" title="Pagina autonoma creata il ${esc(EMB.created || SH.created || "")}: file Excel «${esc((EMB.excel || {}).name || "")}» e ${EMB.count || 0} PDF incorporati (non serve nessuna cartella)">📦 Documenti incorporati · ${esc(EMB.created || SH.created || "")}</span>`
+    : `<button class="btn small" id="atmChange" title="Scegli un'altra cartella o un altro file Excel">📂 ${esc(src.name || "File")}</button>`) +
     (document.getElementById("atmPdfjs") && !PREVIEW && src.kind !== "sp" ? `<button class="btn small" id="atmViewer" title="Visualizzatore dei PDF: quello del browser oppure quello integrato nella pagina">${PDF.viewer === "pdfjs" ? "📄 PDF: integrato" : "📄 PDF: browser"}</button>` : "");
   st.parentNode.insertBefore(d, st);
-  $("#atmChange").onclick = () => { try { sessionStorage.setItem("atm-choose", "1"); } catch (e) { /* ignorato */ } location.reload(); };
+  if ($("#atmChange")) $("#atmChange").onclick = () => { try { sessionStorage.setItem("atm-choose", "1"); } catch (e) { /* ignorato */ } location.reload(); };
   const v = $("#atmViewer");
   if (v) v.onclick = () => PDF.setViewer(PDF.viewer === "pdfjs" ? "native" : "pdfjs");
 }
@@ -713,6 +768,8 @@ async function boot() {
   let choose = false;
   try { choose = sessionStorage.getItem("atm-choose") === "1"; sessionStorage.removeItem("atm-choose"); } catch (e) { /* ignorato */ }
   UI.progress("Avvio…");
+  // 0) pagina autonoma (voce W1): file Excel e PDF sono già dentro la pagina
+  if (EMB) return run(embSource());
   // 1) pagina aperta da SharePoint (stessa origine): elenco dei file della cartella con l'API REST
   if (!choose) for (const f of spCandidates()) {
     try { const s = spSource(f); await s.excels(); return run(s); } catch (e) { console.warn("AskTrainMind: SharePoint", e); }
@@ -730,6 +787,8 @@ async function boot() {
   }
   choices({reopen});
 }
+// pagina autonoma: i PDF incorporati seguono questo script, il browser li legge prima di avviare la pagina
+if (EMB && document.readyState === "loading") UI.progress(`Caricamento della pagina con ${EMB.count || 0} PDF incorporati (${((EMB.bytes || 0) / 1e9).toFixed(1)} GB): può richiedere qualche minuto…`);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 window.ATM_LOADER = {openZip, readWorkbook, loadExcel, sheetFingerprint, inflateJS, inflateRaw};
 })();
