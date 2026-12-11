@@ -80,6 +80,7 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
     C) Excel GIÀ COMPLETO (CONFIG, Funzioni AI e Requisiti) ma mancano memoria e pagina web
     D) Riscrivi solo i DATI della pagina web nel file Excel (Excel modificato a mano, o era aperto)
     W) Ricrea la pagina DBFlotte1000.html (solo se l'hai persa: non contiene dati)
+   W1) Crea la pagina DBFlotte1000.html AUTONOMA con file Excel e PDF incorporati (da mettere su SharePoint)
     G) Apri la GUIDA visiva: quale voce usare in ogni situazione
 
   ── AGGIORNAMENTO DB FLOTTE — voci avanzate (singoli passi)
@@ -150,6 +151,30 @@ Doppio clic su **`AVVIA_DEVELOPER.bat`** (oppure `python asktrainmind_dev.py`) a
 - **Voce W** (`python opzione0.py --web`, ex 0W, uguale ad `AVVIA_WEB.bat`): ricrea in DB_ETR1000 (o in
   `dist/<AAAA-MM-GG>/`) solo la pagina `DBFlotte1000.html` (interfaccia, avvio `loader.js` e visualizzatore PDF integrato pdf.js,
   **senza dati**), poi la apre (`--no-open` per non aprirla). Non modifica il file Excel.
+- **Voce W1** (`python web_embedded.py`): crea la pagina **autonoma** `DBFlotte1000.html` (default in
+  `dist/<AAAA-MM-GG>_W1/`) che contiene già il file Excel del DB Flotte (con i dati `_ATM_WEB` scritti dalle
+  voci A / C / D) e **tutti i PDF richiamati** dall'Excel e dal foglio CONFIG: l'utente la apre da SharePoint
+  (o scaricata) **senza scegliere né sincronizzare la cartella DB_ETR1000**. Il developer la carica su
+  SharePoint e la ricrea dopo ogni aggiornamento del DB Flotte. Per tenere tempi e dimensioni sotto controllo
+  (DOC_FLOTTE ≈ 10 GB):
+  - incorpora **solo i PDF richiamati** (non tutta la cartella) e **una sola volta i file identici**
+    (impronta SHA-1: lo stesso PDF copiato in più configurazioni pesa una volta sola);
+  - **profilo di compressione** (`W1_PDF_PROFILE`, chiesto all'avvio): `originale` (PDF intatti),
+    `compatta` (senza perdita: oggetti inutilizzati tolti, flussi ricompressi; tenuta solo se più piccola),
+    `ridotta` (in più immagini ricampionate a `W1_IMAGE_DPI` dpi in JPEG `W1_JPEG_QUALITY`: la più piccola,
+    consigliata per DOC_FLOTTE grandi). Compressione **in parallelo** su tutti i core (`W1_WORKERS`);
+  - **cache incrementale** in `W1_CACHE_DIR` (default `HISTORY_DIR/w1_cache`, chiave percorso + dimensione +
+    data): alla seconda esecuzione si rielaborano solo i PDF nuovi o cambiati, il resto è solo scrittura
+    (pochi minuti). Ctrl+C salva il lavoro fatto e la volta successiva riparte da lì;
+  - **scrittura in streaming** (file temporaneo `.~<nome>.tmp`, poi sostituzione), con avanzamento, MB/s e
+    tempo stimato; avvisa se la pagina supera `W1_MAX_PAGE_MB` e se ci sono file OneDrive «solo online»
+    (da scaricare prima con «Mantieni sempre su questo dispositivo», altrimenti la lettura è lenta);
+  - nel browser i PDF sono blocchi base64 decodificati **solo quando vengono aperti** (poi il blocco viene
+    liberato): la pagina si apre direttamente su Esplora con il riquadro «📦 Documenti incorporati».
+  I PDF richiamati ma non trovati vengono elencati e segnalati nella pagina. Opzioni da riga di comando:
+  `--profile`, `--out`, `--excel`, `--db-dir`, `--workers`, `--yes` (nessuna domanda).
+  **Limite pratico**: il browser deve leggere tutta la pagina in memoria; oltre ~2 GB (Edge/Chrome a 64 bit)
+  l'apertura diventa lenta o impossibile, quindi con DOC_FLOTTE molto grandi usare il profilo `ridotta`.
 - **Voce G**: apre `GUIDA_AGGIORNAMENTO.html`.
 - **Voce avanzata 0C** (`python opzione0.py --crea-db-config`): salva il foglio CONFIG attuale come memoria
   **senza ricalcolare** Funzioni e Requisiti, crea `MemoryDBFlotte1000.html` (`memory_page.py`, in
@@ -235,6 +260,7 @@ la spiegazione nell'anteprima web serve [Ollama](https://ollama.com) con il mode
 | `config.py` | Parametri globali (percorsi, modello AI, soglie) — vedi [Opzioni di configurazione](#opzioni-di-configurazione-configpy); in fondo applica i valori forzati di `config_overrides.json` |
 | `AVVIA_WEB.bat` | Crea e apre `DBFlotte1000.html` in DB_ETR1000 (o `dist/<data>/`) (`opzione0.py --web`); senza Python apre l'ultima pagina creata o `User/AskTrainMind.html` |
 | `asktrainmind_dev.py`, `AVVIA_DEVELOPER.bat` | Terminale developer: opzioni 1-5, addestramento AI, CONFIG, pubblicazione |
+| `web_embedded.py` | Voce W1: pagina `DBFlotte1000.html` autonoma con file Excel e PDF incorporati (deduplica, compressione parallela PyMuPDF, cache incrementale, scrittura in streaming) |
 | `export_user.py` | Genera la cartella `User/` (pagina HTML autonoma con dati, conoscenza e guida + copia dell'Excel) |
 | `asktrainmind_web.py` | Server web locale per il developer (anteprima con AI Ollama) |
 | `webapp/server.py` | Server locale (Flask/waitress) e API della pagina web |
@@ -336,6 +362,7 @@ come confermare.
 | solo OPZIONE 0 TOTAL | `python opzione0.py --total` | solo gli STEP 4-6 (senza dati della pagina) |
 | **0C** (avanzata) | `python opzione0.py --crea-db-config` | legge il foglio CONFIG e salva la memoria, crea `MemoryDBFlotte1000.html` e scrive i dati della pagina nel file Excel (foglio nascosto `_ATM_WEB`; i fogli del DB non cambiano) |
 | **W** pagina web | `python opzione0.py --web` (o `AVVIA_WEB.bat`) | ricrea solo `DBFlotte1000.html` in DB_ETR1000 (di solito una sola volta) |
+| **W1** pagina autonoma | `python web_embedded.py` | crea `DBFlotte1000.html` con file Excel e PDF incorporati (in `dist/<data>_W1/`), da caricare su SharePoint |
 | **0M** (avanzata) | `python opzione0.py --memory` | crea solo `MemoryDBFlotte1000.html` dalla memoria salvata |
 | **D** dati della pagina | `python opzione0.py --web-data` | scrive solo i dati della pagina nel file Excel |
 
@@ -1327,6 +1354,12 @@ e la cella è colorata in arancio chiaro, invece di segnalare il requisito come 
 | `WEB_QA_USE_AI` | `True` | Spiegazione con l'AI locale nella sezione Chiedi |
 | `WEB_QA_MAX_SECTION_PAGES` | `12` | Pagine massime analizzate per funzione (figure, testo) |
 | `CONFIG_OVERRIDES_FILE` | `config_overrides.json` | Valori forzati dalla sezione CONFIG della pagina web |
+| `W1_PAGE_NAME` | `OPZIONE0_PAGE_NAME` | Nome della pagina autonoma della voce W1 |
+| `W1_PDF_PROFILE` | `"compatta"` | Profilo proposto per i PDF incorporati: `originale`, `compatta` (senza perdita), `ridotta` (immagini ricampionate) |
+| `W1_IMAGE_DPI` / `W1_JPEG_QUALITY` | `150` / `80` | Risoluzione e qualità JPEG delle immagini con il profilo `ridotta` |
+| `W1_WORKERS` | `0` | Processi in parallelo per la compressione (0 = tutti i core meno uno) |
+| `W1_MAX_PAGE_MB` | `2500` | Oltre questa dimensione stimata la voce W1 avvisa e chiede conferma |
+| `W1_CACHE_DIR` | `None` | Cache dei PDF già elaborati (`None` = `HISTORY_DIR/w1_cache`) |
 
 #### Conoscenza (glossario appreso)
 

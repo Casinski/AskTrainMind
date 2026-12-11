@@ -47,6 +47,8 @@ La procedura passo per passo è in **[USER.md](../USER.md)**. Se il file Excel v
 
 Il file Excel si apre con doppio clic, in **sola lettura** o *Visualizzazione protetta*: non serve abilitare la modifica.
 
+**Pagina autonoma (senza cartella).** Se il developer ha pubblicato la versione **autonoma** di `DBFlotte1000.html` (voce W1: in alto compare **📦 Documenti incorporati**), la pagina contiene già il file Excel e i PDF: basta aprirla (da SharePoint o scaricata) e **non serve sincronizzare né scegliere la cartella `DB_ETR1000`**. Essendo un file grande, l'apertura può richiedere qualche minuto; i PDF richiamati ma assenti alla creazione della pagina sono elencati in alto.
+
 ### 1.3 Pagina aperta da SharePoint nel browser: PDF affiancati anche lì
 
 Aprendo `DBFlotte1000.html` da SharePoint / OneDrive / Teams nel browser la pagina si avvia in un'**anteprima protetta** che non può leggere da sola i file di SharePoint né mostrare i PDF con il visualizzatore del browser (riquadro grigio). La pagina lo riconosce e:

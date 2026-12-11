@@ -239,6 +239,35 @@ def read_header(xp: Path) -> dict | None:
         return None
 
 
+def read_data(xp: Path) -> tuple[dict, dict] | None:
+    """(intestazione, dati) della pagina letti dal foglio _ATM_WEB del file Excel (None se assenti)."""
+    try:
+        with zipfile.ZipFile(xp) as z:
+            s = next((s for s in workbook_sheets(z) if s["name"] == SHEET), None)
+            if not s or not s["part"]:
+                return None
+            xml = z.read(s["part"]).decode("utf-8")
+            shared = _shared_strings(z) if 't="s"' in xml else []
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+    col = {}
+    for m in re.finditer(r'<c\b([^>]*\br="A(\d+)"[^>]*)>(.*?)</c>', xml, re.S):
+        if re.search(r'\bt="s"', m.group(1)):
+            v = re.search(r"<v>(\d+)</v>", m.group(3))
+            col[int(m.group(2))] = shared[int(v.group(1))] if v else ""
+        else:
+            col[int(m.group(2))] = _rich_text(m.group(3))
+    try:
+        head = json.loads(col.get(1, ""))
+        parts = [col.get(i, "") for i in range(2, 2 + int(head["chunks"]))]
+        if not all(parts):
+            return None
+        raw = zlib.decompress(base64.b64decode("".join(parts)), -15)
+        return head, json.loads(raw.decode("utf-8"))
+    except (ValueError, KeyError, TypeError, zlib.error):
+        return None
+
+
 def status(xp: Path) -> tuple[str, dict | None]:
     """("ok" | "stale" | "missing", intestazione): i dati della pagina sono allineati ai fogli?"""
     head = read_header(xp)
