@@ -477,6 +477,8 @@ const PDF = {
     const p1 = (await doc.getPage(1)).getViewport({scale: 1});
     el.innerHTML = "";
     el._doc = doc;
+    el._zoom = 1;
+    this.toolbar(el);
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const d = document.createElement("div");
@@ -492,6 +494,7 @@ const PDF = {
       }
     }, {root: el, rootMargin: "1200px 0px"});
     pages.forEach(d => io.observe(d));
+    el._io = io; el._pages = pages;
     el.addEventListener("scroll", () => {
       const y = el.scrollTop + el.clientHeight / 3;
       const cur = pages.find(d => d.offsetTop + d.offsetHeight > y);
@@ -499,6 +502,7 @@ const PDF = {
       if (cur && inp && document.activeElement !== inp) inp.value = cur.dataset.p;
     }, {passive: true});
     this.go(el, +el.dataset.page || 1);
+    if (el._wantFind) { el._wantFind = false; this.openFind(el); }
   },
   async draw(el, d) {
     if (d._c || d._busy) return;
@@ -520,9 +524,208 @@ const PDF = {
     const d = el.querySelector(`.pjs-page[data-p="${Math.min(Math.max(1, page), el._doc.numPages)}"]`);
     if (d) el.scrollTop = d.offsetTop - 4;           // .pdfjs è position:relative
   },
+
+  /* ── barra del visualizzatore integrato: zoom − / + e lente 🔍 (ricerca dentro QUESTO PDF) ── */
+  toolbar(el) {
+    const top = document.createElement("div");
+    top.className = "pjs-top";
+    top.innerHTML = `<div class="pjs-tools"><button type="button" data-pz="-1" title="Riduci">−</button><span class="pjs-zv" title="Zoom">100%</span><button type="button" data-pz="1" title="Ingrandisci">+</button><button type="button" data-pf title="Cerca una parola in questo PDF (Ctrl+F)">🔍</button></div>
+      <div class="pjs-find" hidden><input type="search" placeholder="Cerca nel PDF…" title="Invio = risultato successivo · Maiusc+Invio = precedente · Esc = chiudi"><span class="pjs-fc"></span><button type="button" data-fs="-1" title="Risultato precedente (Maiusc+Invio)">▲</button><button type="button" data-fs="1" title="Risultato successivo (Invio)">▼</button><button type="button" data-fx title="Chiudi la ricerca (Esc)">✕</button></div>`;
+    el.appendChild(top);
+    top.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.pz) this.zoom(el, +b.dataset.pz);
+      else if (b.hasAttribute("data-pf")) { if (top.querySelector(".pjs-find").hidden) this.openFind(el); else this.closeFind(el); }
+      else if (b.dataset.fs) this.step(el, +b.dataset.fs);
+      else if (b.hasAttribute("data-fx")) this.closeFind(el);
+    });
+    const inp = top.querySelector("input");
+    let timer = 0;
+    inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => this.search(el, inp.value), 350); });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault(); clearTimeout(timer);
+        if (el._fq === inp.value && el._hits) this.step(el, e.shiftKey ? -1 : 1); else this.search(el, inp.value);
+      } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.closeFind(el); }
+    });
+  },
+  zoom(el, dir) {
+    const steps = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+    const i = steps.indexOf(el._zoom || 1), z = steps[Math.min(Math.max(i + dir, 0), steps.length - 1)];
+    if (z === el._zoom) return;
+    const ry = el.scrollTop / Math.max(el.scrollHeight, 1);
+    el._zoom = z;
+    el.style.setProperty("--pz", z);
+    el.querySelector(".pjs-zv").textContent = Math.round(z * 100) + "%";
+    el.scrollTop = ry * el.scrollHeight;
+    // pagine ridisegnate alla nuova risoluzione (le evidenziazioni sono in % e restano al loro posto)
+    for (const d of el._pages || []) { if (d._c) { d._c.remove(); d._c = null; } el._io.unobserve(d); el._io.observe(d); }
+  },
+
+  /* ── ricerca nel PDF ── */
+  norm(s) {
+    // minuscole e senza accenti, stessa lunghezza del testo (per ritrovare la posizione sulla pagina)
+    let o = "";
+    for (let i = 0; i < s.length; i++) { const c = s[i], n = c.normalize("NFD")[0].toLowerCase(); o += n.length === 1 ? n : c; }
+    return o;
+  },
+  async pageText(doc, i) {
+    doc._tx = doc._tx || [];
+    if (!doc._tx[i]) doc._tx[i] = (async () => {
+      const page = await doc.getPage(i), vp = page.getViewport({scale: 1}), tc = await page.getTextContent();
+      let s = "";
+      const spans = [];
+      for (const it of tc.items) {
+        if (typeof it.str !== "string") continue;
+        spans.push({a: s.length, it});
+        s += it.str;
+        if (it.hasEOL) s += " ";
+      }
+      return {low: this.norm(s), spans, vp, styles: tc.styles || {}};
+    })();
+    return doc._tx[i];
+  },
+  /* rettangoli (in % della pagina) del testo [a, b) */
+  rects(t, a, b) {
+    const out = [], U = this.lib.Util, W = t.vp.width, H = t.vp.height;
+    for (const {a: sa, it} of t.spans) {
+      const n = it.str.length, s0 = Math.max(a, sa), s1 = Math.min(b, sa + n);
+      if (!n || s1 <= s0) continue;
+      const m = U.transform(t.vp.transform, it.transform);
+      const fh = Math.hypot(m[2], m[3]) || 10, len = Math.hypot(m[0], m[1]) || 1;
+      const dx = m[0] / len, dy = m[1] / len, ux = dy, uy = -dx;          // direzione del testo e «verso l'alto»
+      const w = (it.width || n * fh * 0.5) * t.vp.scale, f0 = w * this.frac(it, t.styles, s0 - sa), f1 = w * this.frac(it, t.styles, s1 - sa);
+      const x0 = m[4] + dx * f0, y0 = m[5] + dy * f0, x1 = m[4] + dx * f1, y1 = m[5] + dy * f1;
+      const xs = [], ys = [];
+      for (const [x, y] of [[x0, y0], [x1, y1]]) for (const k of [0.9, -0.25]) { xs.push(x + ux * fh * k); ys.push(y + uy * fh * k); }
+      const l = Math.min(...xs), tp = Math.min(...ys);
+      out.push({l: l / W * 100, t: tp / H * 100, w: (Math.max(...xs) - l) / W * 100, h: (Math.max(...ys) - tp) / H * 100});
+    }
+    return out;
+  },
+  /* frazione della larghezza del testo occupata dai primi k caratteri (misurata con un font simile) */
+  frac(it, styles, k) {
+    const n = it.str.length;
+    if (k <= 0 || k >= n) return k <= 0 ? 0 : 1;
+    const ctx = this._ctx || (this._ctx = document.createElement("canvas").getContext("2d"));
+    ctx.font = `20px ${(styles[it.fontName] || {}).fontFamily || "sans-serif"}`;
+    const all = ctx.measureText(it.str).width;
+    return all > 0 ? ctx.measureText(it.str.slice(0, k)).width / all : k / n;
+  },
+  async search(el, q) {
+    if (!el._doc) return;
+    const tok = (el._ftok || 0) + 1;
+    el._ftok = tok; el._fq = q; el._hits = null;
+    this.clearHits(el);
+    const fc = el.querySelector(".pjs-fc"), nq = this.norm(q.trim());
+    fc.className = "pjs-fc";
+    if (!nq) { fc.textContent = ""; return; }
+    const re = new RegExp(nq.split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*"), "g");
+    const doc = el._doc, hits = [], N = doc.numPages;
+    for (let i = 1; i <= N; i++) {
+      if (i % 10 === 1) fc.textContent = `ricerca… ${i}/${N}`;
+      let t;
+      try { t = await this.pageText(doc, i); } catch (e) { continue; }
+      if (el._ftok !== tok) return;                   // nel frattempo è partita un'altra ricerca
+      let m;
+      re.lastIndex = 0;
+      while ((m = re.exec(t.low))) {
+        if (!m[0].length) { re.lastIndex++; continue; }
+        hits.push({p: i, r: this.rects(t, m.index, m.index + m[0].length)});
+      }
+    }
+    el._hits = hits;
+    if (!hits.length) { fc.textContent = "nessun risultato"; fc.className = "pjs-fc none"; return; }
+    this.paintHits(el);
+    // primo risultato dalla pagina che stai guardando in avanti
+    const cur = +((el.closest(".pdfcol") && $("[data-pgo]", el.closest(".pdfcol")) || {}).value) || this.visiblePage(el);
+    const k = hits.findIndex(h => h.p >= cur);
+    this.show(el, k < 0 ? 0 : k);
+  },
+  visiblePage(el) {
+    const y = el.scrollTop + el.clientHeight / 3, d = (el._pages || []).find(x => x.offsetTop + x.offsetHeight > y);
+    return d ? +d.dataset.p : 1;
+  },
+  clearHits(el) { el.querySelectorAll(".pjs-hl").forEach(x => x.remove()); el._hi = -1; },
+  paintHits(el) {
+    const by = {};
+    el._hits.forEach((h, i) => { (by[h.p] = by[h.p] || []).push(h.r.map(r => `<i data-h="${i}" style="left:${r.l}%;top:${r.t}%;width:${r.w}%;height:${r.h}%"></i>`).join("")); });
+    for (const [p, html] of Object.entries(by)) {
+      const d = el.querySelector(`.pjs-page[data-p="${p}"]`);
+      if (!d) continue;
+      const layer = document.createElement("div");
+      layer.className = "pjs-hl"; layer.innerHTML = html.join("");
+      d.appendChild(layer);
+    }
+  },
+  step(el, dir) {
+    if (!el._hits || !el._hits.length) return;
+    const n = el._hits.length;
+    this.show(el, ((el._hi < 0 ? (dir > 0 ? -1 : 0) : el._hi) + dir + n) % n);
+  },
+  show(el, k) {
+    el._hi = k;
+    const h = el._hits[k], fc = el.querySelector(".pjs-fc");
+    el.querySelectorAll(".pjs-hl i.cur").forEach(x => x.classList.remove("cur"));
+    el.querySelectorAll(`.pjs-hl i[data-h="${k}"]`).forEach(x => x.classList.add("cur"));
+    fc.className = "pjs-fc"; fc.textContent = `${k + 1} di ${el._hits.length} · pag. ${h.p}`;
+    const d = el.querySelector(`.pjs-page[data-p="${h.p}"]`), r = h.r[0];
+    if (!d) return;
+    el.scrollTop = d.offsetTop + (r ? r.t / 100 * d.offsetHeight : 0) - el.clientHeight / 3;
+    if (r && el.scrollWidth > el.clientWidth) el.scrollLeft = d.offsetLeft + r.l / 100 * d.offsetWidth - el.clientWidth / 3;
+  },
+  openFind(el) {
+    if (!el._doc) { el._wantFind = true; return; }
+    const f = el.querySelector(".pjs-find"), inp = f.querySelector("input");
+    f.hidden = false;
+    el.querySelector("[data-pf]").classList.add("on");
+    const sel = String(window.getSelection ? window.getSelection() : "").trim();
+    if (sel && sel.length < 80 && !inp.value) inp.value = sel;
+    inp.focus(); inp.select();
+    if (inp.value && el._fq !== inp.value) this.search(el, inp.value);
+  },
+  closeFind(el) {
+    const f = el.querySelector(".pjs-find");
+    if (!f) return;
+    f.hidden = true;
+    el.querySelector("[data-pf]").classList.remove("on");
+    el._ftok = (el._ftok || 0) + 1; el._fq = null; el._hits = null;
+    f.querySelector("input").value = ""; f.querySelector(".pjs-fc").textContent = "";
+    this.clearHits(el);
+  },
+  /* lente 🔍 dell'intestazione o Ctrl+F: «host» è il riquadro (.pdfcol) o la finestra del PDF;
+     con il visualizzatore del browser il riquadro passa al visualizzatore integrato (l'unico che sa cercare dentro il PDF) */
+  find(host) {
+    if (!host) return false;
+    let v = host.matches("div.pdfjs") ? host : host.querySelector("div.pdfjs");
+    if (!v) {
+      const f = host.querySelector("iframe[data-fid]");
+      if (!f) return false;
+      const inp = host.closest(".pdfcol") && $("[data-pgo]", host.closest(".pdfcol"));
+      const box = document.createElement("div");
+      box.innerHTML = pjsHtml(f.dataset.fid, +(inp && inp.value) || +f.dataset.page || 1, f.title);
+      v = box.firstElementChild;
+      f.replaceWith(v);
+    }
+    this.openFind(v);
+    return true;
+  },
+  /* riquadro a cui si riferisce Ctrl+F: quello sotto il mouse, poi l'ultimo usato, poi il primo visibile */
+  target() {
+    const sel = "#modal:not([hidden]) #modalBody, .pdfcol[data-fid]";
+    const ok = h => h && h.isConnected && h.querySelector("div.pdfjs, iframe[data-fid]") && (() => {
+      const r = h.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    })();
+    const modal = $("#modal:not([hidden]) #modalBody");
+    if (modal) return ok(modal) ? modal : null;
+    for (const h of [this.hover, this.last]) if (ok(h)) return h;
+    return [...document.querySelectorAll(sel)].find(ok) || null;
+  },
   /* cambia visualizzatore senza ricaricare: i riquadri aperti vengono sostituiti */
   setViewer(v) {
-    this.viewer = v; store.set("viewer", v);
+    this.viewer = v; store.set("pdfviewer", v);
     document.documentElement.classList.toggle("atm-pdfjs", v === "pdfjs");
     for (const col of document.querySelectorAll(".pdfcol[data-fid]")) {
       const fid = col.dataset.fid, cur = col.querySelector("iframe, div.pdfjs");
@@ -536,14 +739,29 @@ const PDF = {
   },
 };
 /* riquadro del PDF (usato da explore.js e app.js) */
+const pjsHtml = (fid, page, title) => `<div class="pdfjs" data-fid="${esc(fid)}" data-page="${page || 1}" title="${esc(title || "")}"></div>`;
 window.ATM_PDF_ELEMENT = (fid, page, title) => {
-  if (PDF.viewer === "pdfjs") return `<div class="pdfjs" data-fid="${esc(fid)}" data-page="${page || 1}" title="${esc(title || "")}"></div>`;
+  if (PDF.viewer === "pdfjs") return pjsHtml(fid, page, title);
   const u = PDF.url(fid);
-  return `<iframe src="${esc(u ? u.split("#")[0] + "#page=" + (page || 1) : "")}" title="${esc(title || "")}" loading="lazy"></iframe>`;
+  return `<iframe src="${esc(u ? u.split("#")[0] + "#page=" + (page || 1) : "")}" data-fid="${esc(fid)}" data-page="${page || 1}" title="${esc(title || "")}" loading="lazy"></iframe>`;
 };
 window.ATM_PDF = PDF;
 new MutationObserver(() => { for (const el of document.querySelectorAll("div.pdfjs:not([data-on])")) PDF.mount(el); })
   .observe(document.documentElement, {childList: true, subtree: true});
+/* lente 🔍 sull'intestazione dei PDF affiancati e Ctrl+F: ricerca dentro il PDF, non in tutta la pagina */
+const pdfHost = t => t && t.closest ? t.closest("#modalBody, .pdfcol[data-fid]") : null;
+document.addEventListener("pointerover", e => { PDF.hover = pdfHost(e.target); }, {passive: true});
+document.addEventListener("pointerdown", e => { const h = pdfHost(e.target); if (h) PDF.last = h; }, {passive: true, capture: true});
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-pfind]");
+  if (b) { e.preventDefault(); PDF.find(pdfHost(b)); }
+});
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || lc(e.key) !== "f") return;
+  const ae = document.activeElement;
+  if (ae && ae.closest && ae.closest(".pjs-find")) return;       // secondo Ctrl+F: ricerca del browser in tutta la pagina
+  if (PDF.find(PDF.target())) e.preventDefault();
+}, true);
 
 /* ════════════════════════════════════════════════════════════════════
    Schermata iniziale
@@ -725,13 +943,15 @@ async function start(res, src) {
   m.pdf = src.kind === "sp" ? "sharepoint-api" : "relative";
   m.shell = {source: src.kind, folder: src.name || "", missing: nMiss};
 
-  // visualizzatore: quello del browser dalla cartella sincronizzata, quello integrato nelle anteprime web e da SharePoint
-  const forced = store.get("viewer");
-  PDF.viewer = PREVIEW || src.kind === "sp" || navigator.pdfViewerEnabled === false ? "pdfjs" : (forced === "pdfjs" ? "pdfjs" : "native");
+  // visualizzatore: quello integrato (con la ricerca 🔍 dentro il PDF) salvo scelta «📄 PDF: browser» dell'utente;
+  // sempre integrato nelle anteprime web e da SharePoint
+  const forced = store.get("pdfviewer");
+  PDF.viewer = PREVIEW || src.kind === "sp" || navigator.pdfViewerEnabled === false ? "pdfjs" : (forced === "native" || !document.getElementById("atmPdfjs") ? "native" : "pdfjs");
   document.documentElement.classList.toggle("atm-pdfjs", PDF.viewer === "pdfjs");
   if (src.kind === "dir" || src.kind === "list") IDB.set("last", {name: src.name, xlsx: res.name});
   store.set("xlsx", res.name);
 
+  if (SH.guide) S.guide = SH.guide;               // guida aggiornata a ogni creazione della pagina (voci W / W1)
   window.ATM_STATIC = S;
   window.ATM_DEFER = true;
   UI.progress("Avvio dell'interfaccia…");

@@ -119,7 +119,7 @@ Se si interrompe solo la scrittura dei dati della pagina, esegui la **voce D**.
 | Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Voce **A** se hai cambiato il foglio CONFIG, altrimenti voce **D** |
 | «Analisi AI non avviabile: Ollama non raggiungibile» | Avvia Ollama e rilancia la stessa voce con gli stessi file: riprende dallo step interrotto |
 | «Il PDF non è nella cartella DOC_FLOTTE» | Carica il PDF nel percorso indicato dalla pagina (`DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<Codice>.pdf`) |
-| Il PDF resta grigio (anteprima di SharePoint nel browser) | Premi **📄 PDF: browser** per passare al visualizzatore integrato, oppure apri la pagina con un doppio clic dalla cartella sincronizzata |
+| Il PDF resta grigio (anteprima di SharePoint nel browser) | Premi il pulsante **📄 PDF** in alto per cambiare visualizzatore (integrato ↔ browser), oppure apri la pagina con un doppio clic dalla cartella sincronizzata |
 
 ## Velocità
 
