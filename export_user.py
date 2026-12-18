@@ -353,7 +353,7 @@ def shell_html(page_name: str, sp_folder: str = "", folder_name: str = "", extra
              "docroot": str(getattr(cfg, "USER_DOCS_FOLDER", "DOC_FLOTTE")), "sheet": web_data.SHEET,
              "sheets": list(web_data.FP_SHEETS), "spFolder": sp_folder,
              "folder": folder_name or (sp_folder.rstrip("/").rsplit("/", 1)[-1] if sp_folder else "DB_ETR1000"),
-             "created": datetime.now().strftime("%d/%m/%Y %H:%M"), **(extra or {})}
+             "created": datetime.now().strftime("%d/%m/%Y %H:%M"), "guide": guide_markdown(), **(extra or {})}
     esc = lambda t: t.replace("</script", "<\\/script")
     blob = json.dumps(shell, ensure_ascii=False).replace("</", "<\\/")
     scripts = [f"<script>window.ATM_SHELL={blob};</script>"]

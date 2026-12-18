@@ -667,7 +667,22 @@ abbr.chipgl.prop{border-style:dashed}
 div.pdfjs{position:relative;width:100%;height:78vh;overflow:auto;background:#525659;padding:4px 0}
 .pdfwrap:fullscreen div.pdfjs{height:calc(100vh - 120px)}
 .modal-body div.pdfjs{height:100%}
-.pjs-page{position:relative;width:calc(100% - 16px);margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pjs-page{position:relative;width:calc((100% - 16px) * var(--pz,1));margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* barra del visualizzatore integrato (zoom e lente 🔍) e ricerca nel PDF */
+.pjs-top{position:sticky;top:0;left:0;height:0;z-index:5}
+.pjs-tools,.pjs-find{position:absolute;right:10px;display:flex;align-items:center;gap:2px;background:rgba(32,33,36,.92);color:#fff;border-radius:8px;padding:3px 5px;box-shadow:0 2px 8px rgba(0,0,0,.4);font-size:12px}
+.pjs-tools{top:0}
+.pjs-find{top:36px;gap:4px}
+.pjs-find[hidden]{display:none}
+.pjs-top button{background:none;border:0;color:#fff;font-size:14px;min-width:26px;height:26px;border-radius:5px;cursor:pointer;padding:0 5px}
+.pjs-top button:hover,.pjs-top button.on{background:rgba(255,255,255,.2)}
+.pjs-zv{min-width:38px;text-align:center;opacity:.85}
+.pjs-find input{width:170px;height:24px;border:1px solid #888;border-radius:5px;padding:0 6px;font-size:13px;background:#fff;color:#111}
+.pjs-fc{min-width:70px;white-space:nowrap;opacity:.9}
+.pjs-fc.none{color:#ffb3b3}
+.pjs-hl{position:absolute;inset:0;z-index:2;pointer-events:none}
+.pjs-hl i{position:absolute;background:rgba(255,213,0,.45);border-radius:2px;mix-blend-mode:multiply}
+.pjs-hl i.cur{background:rgba(255,120,0,.7);outline:2px solid #e65100}
 .pjs-page canvas{position:absolute;inset:0;width:100%;height:100%}
 .pjs-n{position:absolute;top:50%;left:0;right:0;text-align:center;color:#bbb;font-size:22px}
 .pjs-msg{color:#eee;text-align:center;padding:40px 16px;line-height:1.6}

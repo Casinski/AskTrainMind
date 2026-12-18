@@ -104,7 +104,7 @@ La pagina offline contiene tutta l'AI (comprensione della domanda, conoscenza ap
 | Errore *replaceState… origin 'null'* o banner *«Stai guardando un'anteprima»* | Vedi 1.3: apri la pagina dalla cartella sincronizzata sul PC |
 | La pagina si apre in Blocco note o in un altro programma | Clic destro su `DBFlotte1000.html` → **Apri con** → **Microsoft Edge** |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file indicato nel file Excel non è (ancora) in `DOC_FLOTTE`: caricalo nel percorso mostrato (`DOC_FLOTTE/<configurazione>/CONFIG/<tipo>/<Codice>.pdf`). Con 🌐 lo apri su SharePoint |
-| Il PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
+| Il PDF resta grigio o bianco | Premi il pulsante **📄 PDF** in alto per cambiare visualizzatore (integrato ↔ browser) |
 | «Il file … non contiene ancora i dati della pagina web» | Il file Excel non è stato aggiornato con il programma: il developer esegue la voce **C** (o **P** se Funzioni e Requisiti sono vuoti) |
 | Pagina bianca o pulsanti che non rispondono | Usa una versione recente di Edge, Chrome o Firefox (non Internet Explorer); ricarica con **F5** |
 | `AVVIA_WEB.bat` è bloccato dai criteri aziendali o Python non è installato | Apri direttamente `DBFlotte1000.html` nella cartella `DB_ETR1000` con doppio clic |
@@ -118,7 +118,7 @@ La pagina offline contiene tutta l'AI (comprensione della domanda, conoscenza ap
 
 ## Guida della pagina web
 
-Questa parte è la guida che si apre con il pulsante **❔ Guida** della pagina (viene incorporata nella pagina da `export_user.py`).
+Questa parte è la guida che si apre con il pulsante **❔ Guida** della pagina (viene incorporata nella pagina da `export_user.py`: rigenerando `DBFlotte1000.html` con la voce **W** o **W1** la pagina mostra sempre questa versione della guida).
 
 <!-- GUIDA:INIZIO -->
 ### 📘 Guida di AskTrainMind
@@ -130,6 +130,37 @@ AskTrainMind mostra il **DB Flotte ETR1000** (funzioni, requisiti e documenti FR
 | sfogliare configurazioni, FRS e funzioni, leggere i PDF affiancati e confrontare i requisiti | **🧭 Esplora** |
 | fare una domanda in italiano su una funzione o su un concetto tecnico | **💬 Chiedi** |
 | leggere questa guida | **❔ Guida** |
+
+#### 0. ⚡ Guida rapida (in 2 minuti)
+
+**Cosa vedi.** In alto ci sono tre pulsanti: **🧭 Esplora** (navighi nel DB e leggi i PDF), **💬 Chiedi** (fai una domanda in italiano), **❔ Guida** (questa pagina). A destra trovi la data dei dati: se ti sembra vecchia avvisa il developer. La pagina **legge soltanto**: non puoi rompere nulla, né nel file Excel né su SharePoint.
+
+**Esempio 1 — leggere una funzione in due configurazioni**
+1. In **🧭 Esplora** clicca **VZI_Base** e poi **VZI-6_R1** (si colorano: sono selezionate).
+2. Sotto compaiono gli FRS: clicca **FRS_Line Voltage**.
+3. Sotto compaiono le funzioni: clicca quella che ti interessa.
+4. Si apre il pannello della funzione: apri la scheda **📄 PDF affiancati**. I due PDF sono uno accanto all'altro, già alla pagina dove inizia la funzione (*«Funzione a pagg. 11–12»*).
+
+**Esempio 2 — cercare una parola dentro un PDF**
+1. Sul riquadro del PDF clicca la **lente 🔍** (in alto a destra dentro il PDF, oppure accanto a ◀ ▶ nell'intestazione). In alternativa porta il mouse sul PDF e premi **Ctrl+F**.
+2. Si apre una piccola barra **dentro quel PDF**: scrivi per esempio `country code` e premi **Invio**.
+3. Le parole trovate si colorano di **giallo**; quella attuale è **arancione** e il PDF ci va da solo. La barra dice per esempio *«1 di 6 · pag. 11»*: 6 risultati, sei al primo, che è a pagina 11.
+4. **Invio** (o ▼) = risultato successivo · **Maiusc+Invio** (o ▲) = precedente · **Esc** (o ✕) = chiudi e togli i colori.
+
+| Vuoi… | Fai così | Esempio |
+|---|---|---|
+| cercare una parola in **un** PDF | 🔍 su quel PDF (o mouse sul PDF + **Ctrl+F**) | `pantograph` → *«3 di 9 · pag. 14»* |
+| cercare una frase | scrivi più parole: devono essere vicine e nell'ordine | `line voltage` trova *«Line Voltage»* ma non *«voltage of the line»* |
+| non preoccuparti di maiuscole e accenti | sono ignorati | `PERCHE` trova *«perché»* |
+| confrontare lo stesso termine in due configurazioni | 🔍 nel PDF di sinistra e 🔍 in quello di destra: ogni PDF ha la **sua** ricerca | `country code` in VZI_Base e in VZI-6_R1 |
+| ingrandire o rimpicciolire il PDF | **−** / **+** in alto a destra nel PDF | 100 % → 125 % → 150 % |
+| andare a una pagina | ◀ ▶ o scrivi il numero nella casella dell'intestazione | `7` + Invio |
+| cercare nel resto della pagina web (non nel PDF) | premi **Ctrl+F** una seconda volta, mentre sei nella barra di ricerca del PDF | |
+| vedere il PDF a tutto schermo o in una nuova scheda | **⛶ Schermo intero** oppure **↗** | |
+
+**Esempio 3 — fare una domanda.** In **💬 Chiedi** scrivi *«Come funziona il loop DNRA sul VZI_Base?»* e premi **Invio**: in alto c'è la 🎓 risposta, sotto i 📄 passaggi dei documenti (cliccali per aprire il PDF alla pagina giusta).
+
+> Ricorda: la 🔍 cerca **nel PDF in cui la apri**. La barra di ricerca del browser (quella di Edge/Chrome che compare in alto a destra della finestra) cerca invece solo nel testo della pagina web, non dentro i PDF.
 
 #### 1. 🚀 Come si apre
 
@@ -227,11 +258,22 @@ I PDF vengono letti dalla cartella **`DOC_FLOTTE`** che sta accanto alla pagina 
 | **⟲ Pagina funzione** | riporta tutti i PDF alla pagina della funzione |
 | **⛶ Schermo intero** | i PDF affiancati occupano tutto lo schermo (Esc per uscire) |
 | ◀ ▶ e casella numero (su ogni PDF) | pagina precedente o successiva, oppure vai alla pagina indicata |
+| **🔍** (su ogni PDF) o **Ctrl+F** con il mouse sul PDF | cerca una parola dentro quel PDF (vedi sotto) |
+| **− / +** (in alto a destra nel PDF) | zoom del PDF |
 | ↗ | apre il PDF in una nuova scheda del browser |
 | **📎 colonne aggiuntive** | i documenti collegati alla funzione con i link aggiunti nel foglio *Funzioni* (FS, FPD…) si aprono accanto all'FRS, alla pagina indicata |
 | **➕ Affianca documento CONFIG…** (menu a tendina) | aggiunge accanto agli FRS un altro documento della configurazione (FRS, Functional principle diagrams, Functional schematics, Wiring tables, Electrical part lists, General Vehicle Documents, Interface control documents); **✕** sull'intestazione lo toglie |
 
-Dentro ogni PDF puoi usare anche i comandi del browser (zoom, ricerca con Ctrl+F, scorrimento).
+**🔍 Cercare dentro un PDF.** Ogni PDF ha in alto a destra una piccola barra scura con **− 100 % +** (zoom) e la **lente 🔍**; la stessa lente c'è anche nell'intestazione del riquadro, accanto a ◀ ▶. Clicca 🔍 (oppure porta il mouse sul PDF e premi **Ctrl+F**), scrivi la parola e premi **Invio**:
+
+- tutte le occorrenze nel PDF si colorano di **giallo**, quella attuale di **arancione**, e il PDF scorre fino a lei;
+- il contatore dice dove sei, per esempio *«2 di 6 · pag. 11»*; la ricerca parte dalla pagina che stai guardando;
+- **Invio** / ▼ = successivo, **Maiusc+Invio** / ▲ = precedente, **Esc** / ✕ = chiudi;
+- maiuscole e accenti non contano (`perche` trova *perché*); più parole cercano la frase (`line voltage`);
+- ogni PDF affiancato ha la **sua** ricerca: puoi cercare `country code` a sinistra in VZI_Base e a destra in VZI-6_R1 e confrontare i due risultati;
+- *«nessun risultato»*: la parola non c'è, oppure il PDF è una scansione (immagine senza testo).
+
+**Visualizzatore dei PDF.** Di norma i PDF si vedono con il visualizzatore **integrato** nella pagina (pulsante in alto **📄 PDF: integrato**), l'unico che sa cercare dentro il singolo PDF. Lo stesso pulsante passa al visualizzatore **del browser** (**📄 PDF: browser**), utile per esempio per selezionare e copiare il testo: in quel caso la lente e il Ctrl+F del browser cercano nella pagina web e non nel PDF; la 🔍 dell'intestazione riporta quel PDF al visualizzatore integrato e apre la ricerca.
 
 ##### 📋 Requisiti
 È una tabella **requisito × configurazione** per le configurazioni scelte al punto ①. Ogni riga mostra **sempre l'ID e la Description del requisito**: si capisce subito cosa dice il requisito, senza aprirlo.
@@ -324,8 +366,10 @@ A sinistra trovi le **domande suggerite** e la **cronologia** delle tue domande 
 |---|---|
 | Errore *«Failed to execute 'replaceState'…»* o PDF grigi nell'**anteprima di SharePoint / OneDrive / Teams** | Usa la versione attuale di `DBFlotte1000.html`: nell'anteprima chiede la cartella **DB_ETR1000** sincronizzata e mostra i PDF con il visualizzatore integrato. Per l'uso quotidiano aprila con **doppio clic** da *Esplora file*. |
 | Un PDF dice «Il PDF non è nella cartella DOC_FLOTTE» | Il file non è ancora stato caricato nel percorso indicato (elenco in **MemoryDBFlotte1000.html**): segnalalo al developer. Con 🌐 apri il PDF su SharePoint. |
-| Un PDF resta grigio o bianco | Premi **📄 PDF: browser** in alto per passare al visualizzatore integrato |
+| Un PDF resta grigio o bianco | Premi il pulsante **📄 PDF** in alto per cambiare visualizzatore (integrato ↔ browser) |
 | Avviso giallo «il file … è stato modificato dopo l'ultimo aggiornamento dei dati» | Il file Excel è stato modificato a mano: il developer esegue la voce A (se ha cambiato il foglio CONFIG) o D e ricopia il file |
+| Premo la lente o Ctrl+F e si apre la barra del browser in alto a destra, che non trova nulla nel PDF | Stai usando il visualizzatore del browser (**📄 PDF: browser**): clicca la **🔍 dell'intestazione** del riquadro, oppure premi il pulsante in alto per tornare a **📄 PDF: integrato**. Con Ctrl+F tieni il mouse sopra il PDF |
+| La 🔍 dice «nessun risultato» ma la parola si vede | Il PDF è una scansione (solo immagine, senza testo): la ricerca non può trovarla |
 | I PDF non si vedono affiancati | Allarga la finestra oppure scegli 1 o 2 colonne; con ↗ apri il PDF in una nuova scheda |
 | Il browser mostra un avviso sui contenuti locali | Consenti il contenuto: la pagina funziona senza Internet e non invia dati |
 | I dati sembrano vecchi | Controlla la data in alto a destra: il developer deve mettere in `DB_ETR1000` il file Excel aggiornato |

@@ -405,7 +405,7 @@ window.Explorer = {
     const badge = g.configs.map(c => `<span class="cfgb" style="--cc:${cfgColor(c)}">${esc(c)}</span>`).join("");
     const tag = g.extra === "add" ? `<span class="badge info" title="${esc(r.label || "")}">${esc(r.cat || "CONFIG")}</span>` : g.extra === "link" ? `<span class="badge" title="Altro documento collegato alla funzione nel foglio Funzioni">📎</span>` : "";
     const head = `<div class="pdfh">${badge}${tag}<span class="pdft" title="${esc(r.doc)} ${esc(r.code || "")}"><b>${esc(r.doc)}</b> <small>${esc(r.code || "")}${r.rev ? " rev " + esc(r.rev) : ""}</small></span>
-      <span class="spacer"></span>${url ? `<span class="pnav"><button class="btn icon small" data-pnav="-1" title="Pagina precedente">◀</button><input type="number" min="1" value="${pg}" data-pgo title="Vai alla pagina"><button class="btn icon small" data-pnav="1" title="Pagina successiva">▶</button></span>
+      <span class="spacer"></span>${url ? `<span class="pnav"><button class="btn icon small" data-pnav="-1" title="Pagina precedente">◀</button><input type="number" min="1" value="${pg}" data-pgo title="Vai alla pagina"><button class="btn icon small" data-pnav="1" title="Pagina successiva">▶</button></span>${r.fid && window.ATM_PDF && r.pdf !== false && !DS.missing(r.fid) ? `<button class="btn icon small" data-pfind title="Cerca una parola dentro questo PDF (Ctrl+F)">🔍</button>` : ""}
       <a class="btn icon small" href="${esc(url)}" target="_blank" rel="noopener" title="Apri in una nuova scheda">↗</a>` : ""}${r.fid && DS.spUrl(r.fid) ? `<a class="btn icon small" data-sp href="${esc(DS.spUrl(r.fid, pg))}" target="_blank" rel="noopener" title="Apri su SharePoint (nuova scheda)">🌐</a>` : ""}${r.added ? `<button class="btn icon small" data-rmdoc="${esc(r.added)}" title="Togli questo documento">✕</button>` : ""}</div>`;
     // solo i PDF del computer (cartella docs o server del developer) si mostrano nel riquadro:
     // SharePoint rifiuta di essere incorporato («ha rifiutato la connessione»)
@@ -423,7 +423,7 @@ window.Explorer = {
     const url = pdfSrc({fid: col.dataset.fid, url: col.dataset.url}, page);
     const f = $("iframe", col), pj = $("div.pdfjs", col);
     if (pj && window.ATM_PDF) window.ATM_PDF.go(pj, page);
-    if (f) { const n = document.createElement("iframe"); n.title = f.title; n.src = url; f.replaceWith(n); }
+    if (f) { const n = document.createElement("iframe"); n.title = f.title; Object.assign(n.dataset, f.dataset, {page}); n.src = url; f.replaceWith(n); }
     $("[data-pgo]", col).value = page;
     $$("a[target]", col).forEach(a => { a.href = a.hasAttribute("data-sp") ? DS.spUrl(col.dataset.fid, page) : url; });
   },
